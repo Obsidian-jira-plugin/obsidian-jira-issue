@@ -571,10 +571,29 @@ async function renderCustomFieldCell(issue: IJiraIssue, customField: string, cel
         cell.setText(value.toString())
         return
     }
-    const formatValue = (v: any): string => {
-        if (v === undefined || v === null) return ''
-        if (typeof v !== 'object') return String(v)
-        return v.displayName ?? v.name ?? v.value ?? v.key ?? JSON.stringify(v)
+    cell.setText(formatCustomFieldValue(value))
+}
+
+// Readable text of a custom field value: users, select options (with the child option of a
+// cascading select) and arrays of them. Other objects stay JSON, so they show no less than before
+function formatCustomFieldValue(value: unknown): string {
+    if (value === undefined || value === null) {
+        return ''
     }
-    cell.setText(Array.isArray(value) ? value.map(formatValue).join(', ') : formatValue(value))
+    if (Array.isArray(value)) {
+        return value.map(formatCustomFieldValue).filter(text => text !== '').join(', ')
+    }
+    if (typeof value !== 'object') {
+        return String(value)
+    }
+    const v = value as Record<string, unknown>
+    // SLA fields of Jira Service Management have a constant name, the useful part is the time
+    if ('ongoingCycle' in v || 'completedCycles' in v) {
+        return JSON.stringify(value)
+    }
+    const label = [v.displayName, v.name, v.value, v.key].find(l => typeof l === 'string')
+    if (label === undefined) {
+        return JSON.stringify(value)
+    }
+    return v.child ? `${label} / ${formatCustomFieldValue(v.child)}` : label as string
 }

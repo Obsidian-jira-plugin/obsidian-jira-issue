@@ -131,6 +131,11 @@ describe('renderTableColumns', () => {
         ['a select option', { id: '1', value: 'High' }, 'High'],
         ['an array of options', [{ value: 'A' }, { value: 'B' }], 'A, B'],
         ['an unknown object', { foo: 'bar' }, '{"foo":"bar"}'],
+        ['a cascading select', { value: 'Hardware', child: { value: 'Laptop' } }, 'Hardware / Laptop'],
+        ['an array of strings', ['red', 'green'], 'red, green'],
+        ['an array containing null', [{ displayName: 'Jane Doe' }, null, { displayName: 'John Roe' }], 'Jane Doe, John Roe'],
+        ['an object whose value is an object', { value: { id: 1 } }, '{"value":{"id":1}}'],
+        ['an SLA', { name: 'Time to resolution', ongoingCycle: { remainingTime: { friendly: '2h' } } }, '{"name":"Time to resolution","ongoingCycle":{"remainingTime":{"friendly":"2h"}}}'],
     ])('renders a custom field holding %s as readable text', async (_label, fieldValue, expected) => {
         const columns: ISearchColumn[] = [
             { type: ESearchColumnsTypes.CUSTOM_FIELD, compact: false, extra: '10524' }
