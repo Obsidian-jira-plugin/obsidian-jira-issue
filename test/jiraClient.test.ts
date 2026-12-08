@@ -206,14 +206,22 @@ describe('JiraClient', () => {
             expect(calledUrl).toContain(`maxResults=${resultLimit}`)
         })
 
-        test('getSearchResults does not send a nextPageToken derived from offset with the 2025 API', async () => {
+        test('getSearchResults rejects an offset with the 2025 API instead of returning the first page', async () => {
             requestUrlMock.mockReturnValue({ status: 200, headers: defaultHeaders, json: { issues: [] } } as any)
             const account2025 = { ...TestAccountOpen, use2025Api: true }
 
-            await JiraClient.getSearchResults('project = TEST', { offset: 20, account: account2025 })
+            await expect(JiraClient.getSearchResults('project = TEST', { offset: 20, account: account2025 }))
+                .rejects.toThrow('offset is not supported with the 2025 search API')
 
             const calledUrl = (requestUrlMock.mock.calls[0][0] as obsidian.RequestUrlParam).url
             expect(calledUrl).not.toContain('nextPageToken')
+        })
+
+        test('getSearchResults with the 2025 API still works without an offset', async () => {
+            requestUrlMock.mockReturnValue({ status: 200, headers: defaultHeaders, json: { issues: [] } } as any)
+            const account2025 = { ...TestAccountOpen, use2025Api: true }
+
+            await expect(JiraClient.getSearchResults('project = TEST', { account: account2025 })).resolves.toBeDefined()
         })
     })
 

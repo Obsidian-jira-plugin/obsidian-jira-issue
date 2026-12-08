@@ -34,7 +34,7 @@ Execute a JQL query to get all the matching issues.
 
 Return value type: [`Promise<IJiraSearchResults>`](https://github.com/marc0l92/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts#L107-L113)
 
-With **Use 2025 search api** enabled for the account, Jira doesn't return `total` in the search results. Use [getSearchCount](#getSearchCount) to get the number of matching issues.
+With **Use 2025 search api** enabled for the account, Jira doesn't return `total` in the search results. Use [getSearchCount](#getSearchCount) to get the number of matching issues. `options.offset` is not supported with this API: the function throws an error instead of returning the first page again.
 
 ## getSearchCount
 - `$ji.base.getSearchCount(query: string, options: { account?: IJiraIssueAccountSettings } = {})`

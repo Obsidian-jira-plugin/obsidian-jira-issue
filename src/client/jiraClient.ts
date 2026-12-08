@@ -565,6 +565,11 @@ export default {
                 account: opt.account,
             }
         ) as IJiraSearchResults
+        // Checked on the account that answered, as without an account given it is only known now.
+        // Ignoring the offset would silently return the first page again
+        if (opt.offset > 0 && searchResults.account?.use2025Api) {
+            throw new Error(`offset is not supported with the 2025 search API (account ${searchResults.account.alias})`)
+        }
         for (const issue of searchResults.issues) {
             issue.account = searchResults.account
             await fetchIssueImages(issue)
