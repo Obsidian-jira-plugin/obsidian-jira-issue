@@ -595,5 +595,6 @@ function formatCustomFieldValue(value: unknown): string {
     if (label === undefined) {
         return JSON.stringify(value)
     }
-    return v.child ? `${label} / ${formatCustomFieldValue(v.child)}` : label as string
+    const child = formatCustomFieldValue(v.child)
+    return child ? `${label} / ${child}` : label as string
 }

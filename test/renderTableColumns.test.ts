@@ -132,6 +132,7 @@ describe('renderTableColumns', () => {
         ['an array of options', [{ value: 'A' }, { value: 'B' }], 'A, B'],
         ['an unknown object', { foo: 'bar' }, '{"foo":"bar"}'],
         ['a cascading select', { value: 'Hardware', child: { value: 'Laptop' } }, 'Hardware / Laptop'],
+        ['a cascading select with an empty child', { value: 'Hardware', child: { value: '' } }, 'Hardware'],
         ['an array of strings', ['red', 'green'], 'red, green'],
         ['an array containing null', [{ displayName: 'Jane Doe' }, null, { displayName: 'John Roe' }], 'Jane Doe, John Roe'],
         ['an object whose value is an object', { value: { id: 1 } }, '{"value":{"id":1}}'],
