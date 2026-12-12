@@ -16,6 +16,12 @@ function cacheWrapper<TFunc extends (...args: any[]) => any>(func: TFunc)
         }
         const returnValue = func(...args)
         ObjectsCache.add(cacheKey, returnValue)
+        // Don't keep failed requests: drop the entry, unless a newer request replaced it
+        Promise.resolve(returnValue).catch(() => {
+            if (ObjectsCache.get(cacheKey)?.data === returnValue) {
+                ObjectsCache.delete(cacheKey)
+            }
+        })
         return returnValue
     }
 }
