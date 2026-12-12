@@ -60,8 +60,10 @@ describe('API cache', () => {
     test('a failed request does not remove a newer entry', async () => {
         (JiraClient.getIssue as jest.Mock).mockRejectedValueOnce(new Error('offline'))
 
+        const addSpy = jest.spyOn(ObjectsCache, 'add')
         const failing = API.base.getIssue(kIssueKey)
-        const cacheKey = `api-${JiraClient.getIssue.name}-${JSON.stringify([kIssueKey, {}])}`
+        const cacheKey = addSpy.mock.calls[0][0]
+        addSpy.mockRestore()
         const newer = Promise.resolve(kIssue)
         ObjectsCache.add(cacheKey, newer)
 
