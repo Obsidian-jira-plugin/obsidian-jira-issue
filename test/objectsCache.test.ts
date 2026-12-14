@@ -96,13 +96,14 @@ describe('ObjectsCache', () => {
     })
 
     test('Item error expires with a cache time shorter than 1 minute', () => {
+        const originalCacheTime = SettingsData.cacheTime
         SettingsData.cacheTime = '10s'
         try {
             ObjectsCache.add(kKey1, kVal1, true)
             jest.setSystemTime(kFakeDateNow.getTime() + 11 * 1000)
             expect(ObjectsCache.get(kKey1)).toBeNull()
         } finally {
-            SettingsData.cacheTime = '15m'
+            SettingsData.cacheTime = originalCacheTime
         }
     })
 })
