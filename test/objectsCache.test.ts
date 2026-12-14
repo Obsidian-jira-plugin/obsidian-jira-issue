@@ -1,6 +1,7 @@
 jest.mock('../src/settings', () => { return { SettingsData: { cacheTime: '15m' } } })
 
 import ObjectsCache from '../src/objectsCache'
+import { SettingsData } from '../src/settings'
 
 const kKey1 = 'key1'
 const kKey2 = 'key2'
@@ -76,6 +77,33 @@ describe('ObjectsCache', () => {
         expect(ObjectsCache.get(kKey1)).not.toBeNull()
         jest.useFakeTimers().setSystemTime(kFakeDateAfterExpiration)
         expect(ObjectsCache.get(kKey1)).toBeNull()
+    })
+
+    test('Item error expires after 1 minute, data after the cache time', () => {
+        ObjectsCache.add(kKey1, kVal1)
+        ObjectsCache.add(kKey2, kVal2, true)
+
+        jest.setSystemTime(kFakeDateNow.getTime() + 59 * 1000)
+        expect(ObjectsCache.get(kKey1)).not.toBeNull()
+        expect(ObjectsCache.get(kKey2)).not.toBeNull()
+
+        jest.setSystemTime(kFakeDateNow.getTime() + 61 * 1000)
+        expect(ObjectsCache.get(kKey1)).not.toBeNull()
+        expect(ObjectsCache.get(kKey2)).toBeNull()
+
+        jest.setSystemTime(kFakeDateNow.getTime() + 15 * 60 * 1000 + 1000)
+        expect(ObjectsCache.get(kKey1)).toBeNull()
+    })
+
+    test('Item error expires with a cache time shorter than 1 minute', () => {
+        SettingsData.cacheTime = '10s'
+        try {
+            ObjectsCache.add(kKey1, kVal1, true)
+            jest.setSystemTime(kFakeDateNow.getTime() + 11 * 1000)
+            expect(ObjectsCache.get(kKey1)).toBeNull()
+        } finally {
+            SettingsData.cacheTime = '15m'
+        }
     })
 })
 
