@@ -213,8 +213,23 @@ describe('JiraClient', () => {
             await expect(JiraClient.getSearchResults('project = TEST', { offset: 20, account: account2025 }))
                 .rejects.toThrow('offset is not supported with the 2025 search API')
 
-            const calledUrl = (requestUrlMock.mock.calls[0][0] as obsidian.RequestUrlParam).url
-            expect(calledUrl).not.toContain('nextPageToken')
+            expect(requestUrlMock).not.toHaveBeenCalled()
+        })
+
+        test('getSearchResults rejects an offset when the 2025 account is only known from the answer', async () => {
+            requestUrlMock.mockReturnValue({ status: 200, headers: defaultHeaders, json: { issues: [] } } as any)
+            const originalAccounts = SettingsData.accounts
+            SettingsData.accounts = [{ ...TestAccountOpen, use2025Api: true }]
+            try {
+                await expect(JiraClient.getSearchResults('project = TEST', { offset: 20 }))
+                    .rejects.toThrow('offset is not supported with the 2025 search API')
+
+                expect(requestUrlMock).toHaveBeenCalledTimes(1)
+                const calledUrl = (requestUrlMock.mock.calls[0][0] as obsidian.RequestUrlParam).url
+                expect(calledUrl).not.toContain('nextPageToken')
+            } finally {
+                SettingsData.accounts = originalAccounts
+            }
         })
 
         test('getSearchResults with the 2025 API still works without an offset', async () => {

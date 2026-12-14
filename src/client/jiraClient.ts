@@ -513,6 +513,10 @@ async function fetchApproximateCount(query: string, account: IJiraIssueAccountSe
     return result.count
 }
 
+function offset2025Error(account: IJiraIssueAccountSettings): Error {
+    return new Error(`offset is not supported with the 2025 search API (account ${account.alias})`)
+}
+
 export default {
 
     async getIssue(issueKey: string, options: { fields?: string[], account?: IJiraIssueAccountSettings } = {}): Promise<IJiraIssue> {
@@ -555,6 +559,10 @@ export default {
             fields: opt.fields.join(','),
             maxResults: opt.limit > 0 ? opt.limit.toString() : '',
         })
+        // A known account is checked before the request, so it isn't sent for nothing
+        if (opt.offset > 0 && opt.account?.use2025Api) {
+            throw offset2025Error(opt.account)
+        }
         const searchResults = await sendRequest(
             {
                 method: 'GET',
@@ -568,7 +576,7 @@ export default {
         // Checked on the account that answered, as without an account given it is only known now.
         // Ignoring the offset would silently return the first page again
         if (opt.offset > 0 && searchResults.account?.use2025Api) {
-            throw new Error(`offset is not supported with the 2025 search API (account ${searchResults.account.alias})`)
+            throw offset2025Error(searchResults.account)
         }
         for (const issue of searchResults.issues) {
             issue.account = searchResults.account
