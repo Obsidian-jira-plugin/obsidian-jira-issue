@@ -3,7 +3,7 @@ import { toDefaultedIssue, IJiraIssue, IJiraSearchResults } from "../interfaces/
 import JiraClient from "../client/jiraClient"
 import LastGoodCache, { trimIssueForChip } from "../lastGoodCache"
 import ObjectsCache from "../objectsCache"
-import { hasCustomFieldColumnsByName, renderTableColumn, trimIssueForColumns } from "./renderTableColumns"
+import { findCustomFieldName, hasCustomFieldColumnsByName, renderTableColumn, trimIssueForColumns } from "./renderTableColumns"
 import { SearchView } from "../searchView"
 import { SettingsData } from "../settings"
 import RC, { IStaleInfo } from "./renderingCommon"
@@ -121,8 +121,9 @@ function renderSearchResultsTableHeader(table: HTMLElement, searchView: SearchVi
 }
 
 // For a column given by a name that several custom fields have: which field it shows, and how to pick another
-export function getDuplicateFieldHint(account: IJiraIssueAccountSettings, fieldName: string): string {
-    const ids = account?.cache?.customFieldsDuplicateIds?.[fieldName]
+function getDuplicateFieldHint(account: IJiraIssueAccountSettings, columnName: string): string {
+    const fieldName = findCustomFieldName(account, columnName)
+    const ids = fieldName && account.cache.customFieldsDuplicateIds?.[fieldName]
     if (!ids) {
         return null
     }

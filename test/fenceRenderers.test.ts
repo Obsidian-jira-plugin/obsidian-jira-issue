@@ -223,7 +223,7 @@ describe('SearchFenceRenderer', () => {
         getSearchResultsMock.mockResolvedValueOnce({ issues: [{ ...chipIssue('AAA-10'), account }], account })
         const root = buildRootElement()
 
-        await SearchFenceRenderer('type: TABLE\nquery: project = DUP\ncolumns: KEY, $Story Points, -$Story Points, $Team', root, null)
+        await SearchFenceRenderer('type: TABLE\nquery: project = DUP\ncolumns: KEY, $Story Points, -$STORY POINTS, $Team', root, null)
         await settle()
 
         const headers: any[] = []

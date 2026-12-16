@@ -4,7 +4,7 @@ import RC, { JIRA_STATUS_COLOR_MAP, JIRA_STATUS_COLOR_MAP_BY_NAME } from "./rend
 import * as jsonpath from 'jsonpath'
 import ObjectsCache from "../objectsCache"
 import JiraClient from "../client/jiraClient"
-import { AVATAR_RESOLUTION, ESearchColumnsTypes, ISearchColumn } from "../interfaces/settingsInterfaces"
+import { AVATAR_RESOLUTION, ESearchColumnsTypes, IJiraIssueAccountSettings, ISearchColumn } from "../interfaces/settingsInterfaces"
 import { getIssue } from "../api/apiBase"
 import { SettingsData } from "../settings"
 import { issueNoteMatcher, openOrCreateIssueNote } from "./issueNote"
@@ -605,10 +605,22 @@ export const VIRTUAL_CUSTOM_FIELD_ALIASES = [...VIRTUAL_EPIC_ALIASES, ...VIRTUAL
 
 type CustomFieldColumn = { kind: 'EPIC' } | { kind: 'PARENT' } | { kind: 'FIELD', field: string }
 
+// The custom field name as Jira spells it. Column names are checked and suggested in upper case,
+// so a column may spell it differently. A name spelled exactly like this comes first
+export function findCustomFieldName(account: IJiraIssueAccountSettings, name: string): string {
+    const nameToId = account?.cache?.customFieldsNameToId || {}
+    if (Object.prototype.hasOwnProperty.call(nameToId, name)) {
+        return name
+    }
+    const upperName = name.toUpperCase()
+    return Object.keys(nameToId).find(key => key.toUpperCase() === upperName) || null
+}
+
 function resolveCustomFieldColumn(issue: IJiraIssue, customField: string): CustomFieldColumn {
     let fieldId = customField
     if (!Number(customField) && issue.account?.cache?.customFieldsNameToId) {
-        fieldId = issue.account.cache.customFieldsNameToId[customField] || customField
+        const fieldName = findCustomFieldName(issue.account, customField)
+        fieldId = (fieldName && issue.account.cache.customFieldsNameToId[fieldName]) || customField
     }
     const fieldUpper = customField.toUpperCase()
     if (fieldId === 'VIRTUAL_EPIC_NAME' || VIRTUAL_EPIC_ALIASES.includes(fieldUpper)) {

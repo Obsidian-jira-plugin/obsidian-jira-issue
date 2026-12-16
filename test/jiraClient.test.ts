@@ -718,6 +718,14 @@ describe('JiraClient', () => {
             expect((TestAccountOpen.cache.customFieldsNameToId as any)['Story Points']).toEqual('10653')
             expect(TestAccountOpen.cache.customFieldsDuplicateIds).toEqual({ 'Story Points': ['10623', '10653'] })
         })
+
+        test('updateCustomFieldsCache does not count a field listed twice as a name several fields have', async () => {
+            SettingsData.accounts = [TestAccountOpen]
+            const field = { id: 'customfield_10653', name: 'Story Points', custom: true, schema: { customId: 10653 } }
+            requestUrlMock.mockReturnValue({ status: 200, headers: defaultHeaders, json: [field, field] } as any)
+            await JiraClient.updateCustomFieldsCache()
+            expect(TestAccountOpen.cache.customFieldsDuplicateIds).toEqual({})
+        })
     test.todo('getLoggedUser')
     test.todo('getDevStatus')
 

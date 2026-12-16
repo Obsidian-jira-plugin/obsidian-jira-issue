@@ -347,7 +347,11 @@ function applyAccountCustomFields(account: IJiraIssueAccountSettings, response: 
             idToName[field.schema.customId] = field.name
             nameToId[field.name] = id
             types[field.schema.customId] = field.schema
-            idsByName[field.name] = [...(idsByName[field.name] || []), id]
+            // A field listed twice (e.g. by a proxy) doesn't make its name ambiguous
+            const ids = idsByName[field.name] ||= []
+            if (!ids.includes(id)) {
+                ids.push(id)
+            }
         }
     }
     // Jira allows several fields with the same name (e.g. one "Story Points" per project type).

@@ -324,6 +324,18 @@ describe('renderTableColumns', () => {
             })
         })
 
+        test('finds a custom field given by name in another case, as the column suggestions insert it', () => {
+            const issue = {
+                id: '10006',
+                key: 'TASK-6',
+                account: { ...TestAccountOpen, cache: { ...TestAccountOpen.cache, customFieldsNameToId: { 'Story Points': '10016' } } },
+                fields: { customfield_10016: 5 },
+            } as any
+            const columns: ISearchColumn[] = [{ type: ESearchColumnsTypes.CUSTOM_FIELD, compact: false, extra: 'STORY POINTS' }]
+
+            expect(trimIssueForColumns(issue, columns).fields).toEqual({ customfield_10016: 5 })
+        })
+
         test('keeps what the copy column template can use, people by name only', () => {
             const issue = {
                 id: '10005',
