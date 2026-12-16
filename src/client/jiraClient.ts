@@ -574,7 +574,8 @@ export default {
             }
         ) as IJiraSearchResults
         // Checked on the account that answered, as without an account given it is only known now.
-        // Ignoring the offset would silently return the first page again
+        // The first page is then fetched for nothing, a deliberate trade-off: which account answers
+        // can't be known before the request. Ignoring the offset would silently return the first page again
         if (opt.offset > 0 && searchResults.account?.use2025Api) {
             throw offset2025Error(searchResults.account)
         }

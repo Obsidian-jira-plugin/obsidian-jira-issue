@@ -89,7 +89,8 @@ afterEach(() => {
 })
 
 describe('CountFenceRenderer', () => {
-    test('a count Jira returned that cannot be rendered shows the error, not the saved count', async () => {
+    test('guard: a count without total shows the error, not the saved count', async () => {
+        // The real client throws before returning no total, this keeps the renderer safe on its own
         getSearchCountMock.mockResolvedValueOnce({ total: undefined, issues: [], account: TestAccountOpen })
 
         await CountFenceRenderer('project = AAA', buildRootElement(), null)
