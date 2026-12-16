@@ -267,10 +267,43 @@ describe('JiraClient', () => {
                 expect(calledParams(1).get('maxResults')).toEqual('2000')
             })
 
+            test('follows the token after an empty page', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page([], 'token-1'))
+                    .mockReturnValueOnce(page(keys('SKIP', 20), 'token-2'))
+                    .mockReturnValueOnce(page(keys('PAGE', 1)))
+
+                const results = await JiraClient.getSearchResults('project = TEST', { offset: 20, account: account2025 })
+
+                expect(results.issues.map(issue => issue.key)).toEqual(keys('PAGE', 1))
+                expect(calledParams(1).get('nextPageToken')).toEqual('token-1')
+                expect(calledParams(1).get('maxResults')).toEqual('20')
+            })
+
+            test('stops with an error after 10 empty pages in a row', async () => {
+                for (let i = 0; i < 10; i++) {
+                    requestUrlMock.mockReturnValueOnce(page([], `token-${i}`))
+                }
+
+                await expect(JiraClient.getSearchResults('project = TEST', { offset: 20, account: account2025 }))
+                    .rejects.toThrow('Jira returned 10 empty pages in a row while skipping to offset 20')
+                expect(requestUrlMock).toHaveBeenCalledTimes(10)
+            })
+
+            test('rounds an offset down to a whole number', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page(keys('SKIP', 2), 'token-1'))
+                    .mockReturnValueOnce(page(keys('PAGE', 1)))
+
+                await JiraClient.getSearchResults('project = TEST', { offset: 2.5, account: account2025 })
+
+                expect(calledParams(0).get('maxResults')).toEqual('2')
+            })
+
             test.each([
                 ['ends before the offset', page(keys('SKIP', 15))],
                 ['ends right at the offset', page(keys('SKIP', 20))],
-                ['returns an empty page with a token', page([], 'token-1')],
+                ['has no issues at all', ok({ isLast: true })],
             ])('gives empty results when the search %s', async (_case, lastPage) => {
                 requestUrlMock.mockReturnValueOnce(lastPage)
 

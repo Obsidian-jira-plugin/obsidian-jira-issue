@@ -521,6 +521,8 @@ interface IJiraSearchPage2025 extends IJiraSearchResults {
 
 // With only the key requested, /search/jql returns up to this many issues per page
 const MAX_SKIPPED_ISSUES_PER_PAGE_2025 = 5000
+// Jira can return an empty page with a token (e.g. issues the user may not see are left out), but not forever
+const MAX_EMPTY_PAGES_2025 = 10
 
 function searchParameters2025(query: string, fields: string, maxResults: string, nextPageToken: string = null): URLSearchParams {
     const queryParameters = new URLSearchParams({ jql: query, fields, maxResults })
@@ -560,7 +562,8 @@ export default {
     async getSearchResults(query: string, options: { limit?: number, offset?: number, fields?: string[], account?: IJiraIssueAccountSettings } = {}): Promise<IJiraSearchResults> {
         const opt = {
             fields: options.fields || ['*all'],
-            offset: options.offset || 0,
+            // Jira only takes whole numbers, for startAt as for the number of issues to skip
+            offset: Math.max(Math.floor(options.offset || 0), 0),
             limit: options.limit || 50,
             account: options.account || null,
         }
@@ -591,15 +594,20 @@ export default {
         const account = searchResults.account
         if (opt.offset > 0 && account?.use2025Api) {
             let skipped = 0
+            let emptyPages = 0
             for (;;) {
-                skipped += searchResults.issues.length
-                // An empty page with a token would never end
-                if (searchResults.isLast || !searchResults.nextPageToken || searchResults.issues.length === 0) {
+                const pageSize = searchResults.issues?.length || 0
+                skipped += pageSize
+                if (searchResults.isLast || !searchResults.nextPageToken) {
                     // No issues after the offset
                     return { issues: [], startAt: opt.offset, isLast: true, account }
                 }
                 if (skipped >= opt.offset) {
                     break
+                }
+                emptyPages = pageSize === 0 ? emptyPages + 1 : 0
+                if (emptyPages >= MAX_EMPTY_PAGES_2025) {
+                    throw new Error(`Jira returned ${emptyPages} empty pages in a row while skipping to offset ${opt.offset}`)
                 }
                 searchResults = await search(skipParameters2025(query, opt.offset - skipped, searchResults.nextPageToken), account)
             }
