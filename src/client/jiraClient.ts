@@ -4,6 +4,7 @@ import { AVATAR_RESOLUTION, EAuthenticationTypes, IJiraIssueAccountSettings } fr
 import { ESprintState, IJiraAutocompleteField, IJiraBoard, IJiraDevStatus, IJiraField, IJiraFieldSchema, IJiraIssue, IJiraSearchResults, IJiraSprint, IJiraStatus, IJiraUser } from '../interfaces/issueInterfaces'
 import { DEFAULT_ACCOUNT, DEFAULT_SETTINGS, SettingsData } from "../settings"
 import { getIssueTypeIconUrl, getPriorityIconUrl } from '../rendering/jiraIcons'
+import LastGoodCache, { CustomFieldName } from '../lastGoodCache'
 
 interface RequestOptions {
     method: string
@@ -324,34 +325,49 @@ let customFieldsStates = new Map<IJiraIssueAccountSettings, ICustomFieldsState>(
 // The set of the last full update that has finished, null while one is running
 let customFieldsSettled: Map<IJiraIssueAccountSettings, ICustomFieldsState> = null
 
+// Accounts whose names were saved at an earlier start, not loaded from Jira. They are used to show
+// saved results when /field can't be loaded (e.g. offline start), but a name that isn't among them
+// may still exist, so they don't count as loaded
+const accountsWithSavedNames = new WeakSet<IJiraIssueAccountSettings>()
+
 function hasCustomFieldNames(account: IJiraIssueAccountSettings): boolean {
-    return Object.keys(account.cache?.customFieldsNameToId || {}).length > 0
+    return !accountsWithSavedNames.has(account) && Object.keys(account.cache?.customFieldsNameToId || {}).length > 0
 }
 
-// Builds the new maps first, so a response that can't be read leaves the names of an earlier load untouched
-function applyAccountCustomFields(account: IJiraIssueAccountSettings, response: IJiraField[]): void {
+// Builds the new maps first, so a response that can't be read leaves the names of an earlier load untouched.
+// Returns the custom fields, in the order of the answer, to save them
+function applyAccountCustomFields(account: IJiraIssueAccountSettings, response: IJiraField[]): CustomFieldName[] {
     // A 200 answer that isn't a field list (e.g. from a proxy or login page) must not replace earlier names
     // (sendRequest adds the account to every answer, which isn't part of the list)
     const isField = ([key, field]: [string, unknown]) => key !== 'account' && !!field && typeof field === 'object' && 'id' in field
     if (!Object.entries(response).some(isField)) {
         throw new Error('The answer of /field contains no fields')
     }
-    const idToName: Record<string, string> = {}
-    const nameToId: Record<string, string> = {}
+    const fields: CustomFieldName[] = []
     const types: Record<string, IJiraFieldSchema> = {}
-    const idsByName: Record<string, string[]> = {}
     for (const i in response) {
         const field = response[i]
         if (field.custom && field.schema && field.schema.customId && typeof field.name === 'string') {
-            const id = field.schema.customId.toString()
-            idToName[field.schema.customId] = field.name
-            nameToId[field.name] = id
+            fields.push([field.schema.customId.toString(), field.name])
             types[field.schema.customId] = field.schema
-            // A field listed twice (e.g. by a proxy) doesn't make its name ambiguous
-            const ids = idsByName[field.name] ||= []
-            if (!ids.includes(id)) {
-                ids.push(id)
-            }
+        }
+    }
+    setAccountCustomFields(account, fields, types)
+    accountsWithSavedNames.delete(account)
+    return fields
+}
+
+function setAccountCustomFields(account: IJiraIssueAccountSettings, fields: CustomFieldName[], types: Record<string, IJiraFieldSchema>): void {
+    const idToName: Record<string, string> = {}
+    const nameToId: Record<string, string> = {}
+    const idsByName: Record<string, string[]> = {}
+    for (const [id, name] of fields) {
+        idToName[id] = name
+        nameToId[name] = id
+        // A field listed twice (e.g. by a proxy) doesn't make its name ambiguous
+        const ids = idsByName[name] ||= []
+        if (!ids.includes(id)) {
+            ids.push(id)
         }
     }
     // Jira allows several fields with the same name (e.g. one "Story Points" per project type).
@@ -379,6 +395,30 @@ function applyAccountCustomFields(account: IJiraIssueAccountSettings, response: 
     account.cache.customFieldsDuplicateIds = duplicateIds
 }
 
+// For an account without names loaded from Jira: the names saved for its host, if there are any.
+// Names saved for another host (e.g. after the host was changed) are dropped
+function restoreSavedCustomFields(account: IJiraIssueAccountSettings): void {
+    if (hasCustomFieldNames(account)) {
+        return
+    }
+    const saved = LastGoodCache.getCustomFieldNames(account)
+    if (saved) {
+        setAccountCustomFields(account, saved, {})
+        accountsWithSavedNames.add(account)
+    } else if (accountsWithSavedNames.has(account)) {
+        account.cache.customFieldsIdToName = {}
+        account.cache.customFieldsNameToId = {}
+        account.cache.customFieldsType = {}
+        account.cache.customFieldsDuplicateIds = {}
+        accountsWithSavedNames.delete(account)
+    }
+}
+
+// Loaded from Jira, or saved at an earlier start
+function hasAnyCustomFieldNames(account: IJiraIssueAccountSettings, state: ICustomFieldsState): boolean {
+    return state.loaded || accountsWithSavedNames.has(account)
+}
+
 // Also used for names of an earlier load, as a full update starts with empty suggestions
 function addColumnSuggestions(account: IJiraIssueAccountSettings): void {
     for (const [id, name] of Object.entries(account.cache?.customFieldsIdToName || {})) {
@@ -399,6 +439,8 @@ function loadAccountCustomFields(account: IJiraIssueAccountSettings, states: Map
         return state.loading
     }
     state.loading = (async () => {
+        // Names loaded before a "Clear cache" are not saved
+        const generation = LastGoodCache.generation()
         let response: IJiraField[] = null
         try {
             response = await sendRequest(
@@ -420,11 +462,12 @@ function loadAccountCustomFields(account: IJiraIssueAccountSettings, states: Map
         }
         try {
             if (response) {
-                applyAccountCustomFields(account, response)
+                const fields = applyAccountCustomFields(account, response)
                 state.loaded = true
+                LastGoodCache.rememberCustomFieldNames(account, fields, generation)
             }
             // The name maps are only replaced after a successful load, so earlier names are still valid
-            if (state.loaded) {
+            if (hasAnyCustomFieldNames(account, state)) {
                 addColumnSuggestions(account)
             }
         } catch (e) {
@@ -438,6 +481,8 @@ function loadAccountCustomFields(account: IJiraIssueAccountSettings, states: Map
 async function updateAllCustomFields(states: Map<IJiraIssueAccountSettings, ICustomFieldsState>): Promise<void> {
     SettingsData.cache.columns = []
     for (const account of SettingsData.accounts) {
+        // Before the loads, so saved results can be shown with their custom field columns right away
+        restoreSavedCustomFields(account)
         states.set(account, { loaded: hasCustomFieldNames(account), loading: null, lastAttempt: 0, host: account.host })
     }
     // In parallel, so an account that is slow or unreachable (until the request timeout) doesn't hold up the others
@@ -449,7 +494,7 @@ async function updateAllCustomFields(states: Map<IJiraIssueAccountSettings, ICus
     // The loads add their suggestions as they finish. In account order, they stay the same from one start to the next
     SettingsData.cache.columns = []
     for (const account of SettingsData.accounts) {
-        if (states.get(account).loaded) {
+        if (hasAnyCustomFieldNames(account, states.get(account))) {
             addColumnSuggestions(account)
         }
     }
