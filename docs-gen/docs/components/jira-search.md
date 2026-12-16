@@ -78,6 +78,12 @@ columns: key, summary, $Epic Link, $Global Rank, $12313422, -$12313499
 ```
 ````
 
+### Several fields with the same name
+
+Jira allows several custom fields with the same name, e.g. one "Story Points" field per project type. A column given by such a name shows only one of these fields. Its header is underlined with dots, and its tooltip lists the ids of all fields with this name and tells which one the column shows.
+
+To pick a field, use its id instead of the name, e.g. `$10653`. The column suggestions list these ids after the name.
+
 ### Built-in Epic & Parent Aliases
 
 To provide universal compatibility across both Jira Cloud and Jira Server / Data Center, the plugin features smart alias resolution for Epic and Parent relationships:

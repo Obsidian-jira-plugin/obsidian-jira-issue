@@ -339,14 +339,20 @@ function applyAccountCustomFields(account: IJiraIssueAccountSettings, response: 
     const idToName: Record<string, string> = {}
     const nameToId: Record<string, string> = {}
     const types: Record<string, IJiraFieldSchema> = {}
+    const idsByName: Record<string, string[]> = {}
     for (const i in response) {
         const field = response[i]
         if (field.custom && field.schema && field.schema.customId && typeof field.name === 'string') {
+            const id = field.schema.customId.toString()
             idToName[field.schema.customId] = field.name
-            nameToId[field.name] = field.schema.customId.toString()
+            nameToId[field.name] = id
             types[field.schema.customId] = field.schema
+            idsByName[field.name] = [...(idsByName[field.name] || []), id]
         }
     }
+    // Jira allows several fields with the same name (e.g. one "Story Points" per project type).
+    // The name keeps reading the last one, as before, and the table header tells about the others
+    const duplicateIds = Object.fromEntries(Object.entries(idsByName).filter(([, ids]) => ids.length > 1))
     // Virtual field mapping for deprecated Epic fields and Parent fields (only if not provided by Jira server)
     if (!nameToId['EPIC NAME']) nameToId['EPIC NAME'] = 'VIRTUAL_EPIC_NAME'
     if (!nameToId['Epic Name']) nameToId['Epic Name'] = 'VIRTUAL_EPIC_NAME'
@@ -366,6 +372,7 @@ function applyAccountCustomFields(account: IJiraIssueAccountSettings, response: 
     account.cache.customFieldsIdToName = idToName
     account.cache.customFieldsNameToId = nameToId
     account.cache.customFieldsType = types
+    account.cache.customFieldsDuplicateIds = duplicateIds
 }
 
 // Also used for names of an earlier load, as a full update starts with empty suggestions

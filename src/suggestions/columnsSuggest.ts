@@ -6,6 +6,20 @@ interface SuggestionEntry {
     name: string
     isCompact: boolean
     isCustomField: boolean
+    // Shown after the name, not inserted
+    detail?: string
+}
+
+// Ids of the custom fields that share a name, from all accounts, by upper case name
+function getDuplicateFieldIds(): Map<string, string[]> {
+    const idsByName = new Map<string, string[]>()
+    for (const account of SettingsData.accounts || []) {
+        for (const [name, ids] of Object.entries(account.cache?.customFieldsDuplicateIds || {})) {
+            const upperName = name.toUpperCase()
+            idsByName.set(upperName, [...new Set([...(idsByName.get(upperName) || []), ...ids])])
+        }
+    }
+    return idsByName
 }
 
 export class ColumnsSuggest extends EditorSuggest<SuggestionEntry> {
@@ -71,16 +85,26 @@ export class ColumnsSuggest extends EditorSuggest<SuggestionEntry> {
                 }
             }
         }
-        // Custom fields
+        // Custom fields. A name several fields have is in the list once per field, it is suggested once,
+        // followed by the ids of these fields
         query = query.replace(/^\$/, '')
+        const duplicateIds = getDuplicateFieldIds()
+        const sharedNameById = new Map<string, string>()
+        duplicateIds.forEach((ids, name) => ids.forEach(id => sharedNameById.set(id, name)))
+        const suggested = new Set<string>()
+        const suggest = (name: string, detail?: string) => {
+            if (suggestions.length < this.limit && !suggested.has(name)) {
+                suggested.add(name)
+                suggestions.push({ name, isCompact, isCustomField: true, detail })
+            }
+        }
         for (const column of SettingsData.cache.columns) {
             if (suggestions.length >= this.limit) break
             if (column.toUpperCase().startsWith(query)) {
-                suggestions.push({
-                    name: column,
-                    isCompact: isCompact,
-                    isCustomField: true,
-                })
+                suggest(column, sharedNameById.get(column))
+                for (const id of duplicateIds.get(column.toUpperCase()) || []) {
+                    suggest(id, column)
+                }
             }
         }
 
@@ -96,6 +120,9 @@ export class ColumnsSuggest extends EditorSuggest<SuggestionEntry> {
             el.createSpan({ text: '$', cls: 'jira-issue-suggestion is-custom-field' })
         }
         el.createSpan({ text: value.name, cls: 'jira-issue-suggestion' })
+        if (value.detail) {
+            el.createSpan({ text: value.detail, cls: 'jira-issue-suggestion is-detail' })
+        }
     }
 
     selectSuggestion(value: SuggestionEntry, evt: MouseEvent | KeyboardEvent): void {

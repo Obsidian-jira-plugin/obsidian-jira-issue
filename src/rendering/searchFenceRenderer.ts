@@ -97,6 +97,7 @@ function renderSearchResultsTableHeader(table: HTMLElement, searchView: SearchVi
     const columns = searchView.getColumns()
     for (const column of columns) {
         let name = SEARCH_COLUMNS_DESCRIPTION[column.type]
+        let hint: string = null
         // Frontmatter
         if (column.type === ESearchColumnsTypes.NOTES && column.extra) {
             name = column.extra
@@ -107,14 +108,26 @@ function renderSearchResultsTableHeader(table: HTMLElement, searchView: SearchVi
                 name = account.cache.customFieldsIdToName[column.extra]
             } else {
                 name = column.extra
+                hint = getDuplicateFieldHint(account, column.extra)
             }
         }
+        const cls = hint ? 'jira-issue-ambiguous-column' : undefined
         if (column.compact) {
-            createEl('th', { text: name[0].toUpperCase(), attr: { 'aria-label-position': 'top', 'aria-label': column.type }, parent: header })
+            createEl('th', { text: name[0].toUpperCase(), cls, attr: { 'aria-label-position': 'top', 'aria-label': hint || column.type }, parent: header })
         } else {
-            createEl('th', { text: name, title: column.type, parent: header })
+            createEl('th', { text: name, cls, title: hint || column.type, parent: header })
         }
     }
+}
+
+// For a column given by a name that several custom fields have: which field it shows, and how to pick another
+export function getDuplicateFieldHint(account: IJiraIssueAccountSettings, fieldName: string): string {
+    const ids = account?.cache?.customFieldsDuplicateIds?.[fieldName]
+    if (!ids) {
+        return null
+    }
+    const shownId = account.cache.customFieldsNameToId[fieldName]
+    return `Several fields are called ${fieldName}: ${ids.join(', ')}. This column shows ${shownId}. Use $<id> to pick another one, e.g. $${ids.find(id => id !== shownId)}`
 }
 
 async function renderSearchResultsTableBody(table: HTMLElement, searchView: SearchView, searchResults: IJiraSearchResults, offline: boolean): Promise<void> {

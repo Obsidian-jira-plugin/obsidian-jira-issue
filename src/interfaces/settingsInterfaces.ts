@@ -97,6 +97,8 @@ export interface IJiraIssueAccountSettings {
         customFieldsIdToName: Record<string, string>
         customFieldsNameToId: Record<string, string>
         customFieldsType: Record<string, IJiraFieldSchema>
+        // Names that belong to more than one custom field, with all their ids
+        customFieldsDuplicateIds: Record<string, string[]>
         jqlAutocomplete: {
             fields: IJiraAutocompleteDataField[]
             functions: {

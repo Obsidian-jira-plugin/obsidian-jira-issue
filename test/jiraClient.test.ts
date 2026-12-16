@@ -708,6 +708,16 @@ describe('JiraClient', () => {
             expect((TestAccountOpen.cache.customFieldsNameToId as any)['EPIC NAME']).toEqual('VIRTUAL_EPIC_NAME')
             expect((TestAccountOpen.cache.customFieldsIdToName as any)['VIRTUAL_EPIC_NAME']).toEqual('EPIC NAME')
         })
+
+        test('updateCustomFieldsCache remembers names that several fields have', async () => {
+            SettingsData.accounts = [TestAccountOpen]
+            const field = (id: number, name: string) => ({ id: `customfield_${id}`, name, custom: true, schema: { customId: id } })
+            requestUrlMock.mockReturnValue({ status: 200, headers: defaultHeaders, json: [field(10623, 'Story Points'), field(10010, 'Team'), field(10653, 'Story Points')] } as any)
+            await JiraClient.updateCustomFieldsCache()
+            // The name reads the last field, as before
+            expect((TestAccountOpen.cache.customFieldsNameToId as any)['Story Points']).toEqual('10653')
+            expect(TestAccountOpen.cache.customFieldsDuplicateIds).toEqual({ 'Story Points': ['10623', '10653'] })
+        })
     test.todo('getLoggedUser')
     test.todo('getDevStatus')
 

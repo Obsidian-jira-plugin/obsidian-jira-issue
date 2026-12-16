@@ -5,6 +5,7 @@ const kEmptyAccountCache = {
     customFieldsIdToName: {},
     customFieldsNameToId: {},
     customFieldsType: {},
+    customFieldsDuplicateIds: {},
     jqlAutocomplete: {
         fields: [] as IJiraAutocompleteDataField[],
         functions: {},
