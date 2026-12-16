@@ -266,9 +266,11 @@ export default {
             return null
         }
         const saved = take<StoredCustomFieldNames>(`${CUSTOM_FIELD_NAMES_PREFIX}${account.id}`, names => names)
-        if (!saved || saved.data.host !== account.host || !Array.isArray(saved.data.fields)) {
+        if (!saved || saved.data?.host !== account.host || !Array.isArray(saved.data.fields)) {
             return null
         }
-        return saved.data.fields
+        // The file is part of the vault and may have been changed, e.g. by a sync conflict
+        const isName = (field: unknown) => Array.isArray(field) && field.length === 2 && field.every(part => typeof part === 'string')
+        return saved.data.fields.filter(isName)
     },
 }

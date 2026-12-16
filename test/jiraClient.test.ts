@@ -738,6 +738,24 @@ describe('JiraClient', () => {
                     expect(account.cache.customFieldsNameToId['Team']).toEqual('10010')
                     expect(LastGoodCache.getCustomFieldNames(account)).toEqual([['10010', 'Team']])
                     expect(JiraClient.customFieldNamesKnown()).toEqual(true)
+                    expect(SettingsData.cache.columns).toContain('TEAM')
+                    expect(SettingsData.cache.columns).not.toContain('OLD FIELD')
+                })
+
+                test('failed retries do not add them to the column suggestions again', async () => {
+                    const account = accountWithoutNames('retried')
+                    SettingsData.accounts = [account]
+                    saveNames(account, [['10010', 'Team']])
+                    requestUrlMock.mockReturnValueOnce(forbidden)
+                    await JiraClient.updateCustomFieldsCache()
+
+                    for (let i = 0; i < 3; i++) {
+                        requestUrlMock.mockReturnValueOnce(forbidden)
+                        now += retryInterval
+                        expect(await JiraClient.customFieldsLoaded(account)).toEqual(false)
+                    }
+
+                    expect(SettingsData.cache.columns.filter(column => column === 'TEAM')).toHaveLength(1)
                 })
 
                 test('they are dropped when the host of the account changed', async () => {

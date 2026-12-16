@@ -282,6 +282,22 @@ describe('LastGoodCache', () => {
             expect(LastGoodCache.getCustomFieldNames(kAccountBasic as any)).toBeNull()
         })
 
+        test('a damaged entry in the file only gives its readable names', async () => {
+            const file = {
+                version: 2,
+                entries: {
+                    'fields:id-open': {
+                        updateTime: kFakeDateNow.getTime(),
+                        accountId: 'id-open',
+                        data: { host: kAccountOpen.host, fields: [['10010', 'Team'], null, ['10011'], 'x', [10012, 'Size']] },
+                    },
+                },
+            }
+            await reload({ [kFilePath]: JSON.stringify(file) })
+
+            expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toEqual([['10010', 'Team']])
+        })
+
         test('saved for another host are not used', () => {
             LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, LastGoodCache.generation())
 

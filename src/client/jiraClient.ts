@@ -466,8 +466,12 @@ function loadAccountCustomFields(account: IJiraIssueAccountSettings, states: Map
                 state.loaded = true
                 LastGoodCache.rememberCustomFieldNames(account, fields, generation)
             }
-            // The name maps are only replaced after a successful load, so earlier names are still valid
-            if (hasAnyCustomFieldNames(account, state)) {
+            if (states === customFieldsSettled) {
+                // A retry after the full update: the list is built again, so names a successful load
+                // replaced are dropped and those of a failed one aren't added twice
+                buildColumnSuggestions(states)
+            } else if (hasAnyCustomFieldNames(account, state)) {
+                // The name maps are only replaced after a successful load, so earlier names are still valid
                 addColumnSuggestions(account)
             }
         } catch (e) {
@@ -492,9 +496,14 @@ async function updateAllCustomFields(states: Map<IJiraIssueAccountSettings, ICus
     }
     customFieldsSettled = states
     // The loads add their suggestions as they finish. In account order, they stay the same from one start to the next
+    buildColumnSuggestions(states)
+}
+
+function buildColumnSuggestions(states: Map<IJiraIssueAccountSettings, ICustomFieldsState>): void {
     SettingsData.cache.columns = []
     for (const account of SettingsData.accounts) {
-        if (hasAnyCustomFieldNames(account, states.get(account))) {
+        const state = states.get(account)
+        if (state && hasAnyCustomFieldNames(account, state)) {
             addColumnSuggestions(account)
         }
     }
