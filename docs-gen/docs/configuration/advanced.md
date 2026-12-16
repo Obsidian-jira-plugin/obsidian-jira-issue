@@ -12,6 +12,8 @@ Every time a component is rendered, the plugin first check if the data is availa
 
 The items stored in the in-memory cache have an expiration date in order to periodically download updated information on the issues status and the search results. The default value is `15m`.
 
+Failed requests are kept for 1 minute only (or the cache time, if it is shorter). After that, issues, searches and counts are requested again the next time they are rendered, for example when the note is reopened or a search is refreshed.
+
 The syntax used to fill this field must be compatible with the [JavaScript library ms](https://github.com/vercel/ms#readme).
 
 Examples

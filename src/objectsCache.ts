@@ -13,6 +13,15 @@ interface Cache {
 
 let cache: Cache = {}
 
+// Errors are kept briefly, so a reachable Jira shows data again soon, while re-renders
+// (e.g. inline issues in live preview, rebuilt on scroll) don't send a request each time
+const kErrorMaxAge = ms('1m')
+
+function maxAge(item: CacheItem): number {
+    const cacheTime = ms(SettingsData.cacheTime)
+    return item.isError ? Math.min(cacheTime, kErrorMaxAge) : cacheTime
+}
+
 export default {
 
     add<T>(key: string, object: T, isError = false): CacheItem {
@@ -25,7 +34,7 @@ export default {
     },
 
     get(key: string): CacheItem {
-        if (key in cache && cache[key].updateTime + ms(SettingsData.cacheTime) > Date.now()) {
+        if (key in cache && cache[key].updateTime + maxAge(cache[key]) > Date.now()) {
             return cache[key]
         }
         return null
