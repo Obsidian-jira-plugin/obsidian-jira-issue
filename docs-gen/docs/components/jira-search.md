@@ -135,6 +135,8 @@ query: status = 'In Progress' order by priority DESC
 columns: key, notes, notes.title, notes.status, notes.tags, notes.tags[0], notes..book[?(@.price<30 && @.category=="fiction")]
 ```
 
+Filters can compare values of the current element (`@.price<30`), but they can't call functions such as `@.title.startsWith("A")` or refer to the root (`$`). Such a filter shows `Invalid path` in the cells of notes that have the filtered key; hover over it for the reason. In notes without that key, the cell stays empty.
+
 ## Copy to clipboard
 The special column `COPY_TO_CLIPBOARD` adds a copy button to each row. By default it copies the issue as an [inline issue](inline-issue) (for example `JIRA:AAA-123`), ready to paste into any note.
 

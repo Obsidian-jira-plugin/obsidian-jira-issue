@@ -461,11 +461,20 @@ function renderNoteFile(column: ISearchColumn, note: TFile, noteCell: HTMLTableC
 }
 
 function renderNoteFrontMatter(column: ISearchColumn, note: TFile, noteCell: HTMLTableCellElement) {
-    const frontMatter = RC.getFrontMatter(note)
-    const values = jsonpath.query(frontMatter, '$.' + column.extra)
-    for (let value of values) {
-        value = typeof value === 'object' ? JSON.stringify(value) : value.toString()
-        createEl('a', { text: value, title: note.path, href: note.path, cls: 'internal-link', parent: noteCell })
+    // A path jsonpath rejects (e.g. a filter calling a function) only breaks this cell, not the whole table
+    let values: unknown[]
+    try {
+        values = jsonpath.query(RC.getFrontMatter(note) || {}, '$.' + column.extra)
+    } catch (err) {
+        // Short in the cell, as the same error comes in every row; the message of jsonpath in the tooltip
+        createSpan({ cls: 'ji-tag is-danger', text: 'Invalid path', title: err instanceof Error ? err.message : String(err), parent: noteCell })
+        createEl('br', { parent: noteCell })
+        return
+    }
+    // Empty keys of the front matter are null
+    for (const value of values.filter(value => value !== null && value !== undefined)) {
+        const text = typeof value === 'object' ? JSON.stringify(value) : String(value)
+        createEl('a', { text, title: note.path, href: note.path, cls: 'internal-link', parent: noteCell })
         createEl('br', { parent: noteCell })
     }
 }
