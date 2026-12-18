@@ -206,37 +206,187 @@ describe('JiraClient', () => {
             expect(calledUrl).toContain(`maxResults=${resultLimit}`)
         })
 
-        test('getSearchResults rejects an offset with the 2025 API instead of returning the first page', async () => {
-            requestUrlMock.mockReturnValue({ status: 200, headers: defaultHeaders, json: { issues: [] } } as any)
-            const account2025 = { ...TestAccountOpen, use2025Api: true }
-
-            await expect(JiraClient.getSearchResults('project = TEST', { offset: 20, account: account2025 }))
-                .rejects.toThrow('offset is not supported with the 2025 search API')
-
-            expect(requestUrlMock).not.toHaveBeenCalled()
-        })
-
-        test('getSearchResults rejects an offset when the 2025 account is only known from the answer', async () => {
-            requestUrlMock.mockReturnValue({ status: 200, headers: defaultHeaders, json: { issues: [] } } as any)
+        describe('getSearchResults with an offset and the 2025 API', () => {
+            const ok = (json: unknown) => ({ status: 200, headers: defaultHeaders, json } as any)
+            const keys = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => `${prefix}-${i + 1}`)
+            const page = (issueKeys: string[], nextPageToken?: string) =>
+                ok({ issues: issueKeys.map(key => ({ key, fields: {} })), nextPageToken, isLast: !nextPageToken })
+            const calledParams = (i: number) => new URL((requestUrlMock.mock.calls[i][0] as obsidian.RequestUrlParam).url).searchParams
+            const account2025 = { ...TestAccountOpen, alias: 'Cloud', use2025Api: true }
             const originalAccounts = SettingsData.accounts
-            SettingsData.accounts = [{ ...TestAccountOpen, use2025Api: true }]
-            try {
-                await expect(JiraClient.getSearchResults('project = TEST', { offset: 20 }))
-                    .rejects.toThrow('offset is not supported with the 2025 search API')
+
+            afterEach(() => {
+                SettingsData.accounts = originalAccounts
+            })
+
+            test('skips the offset in a page with only the key, then fetches the page after it', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page(keys('SKIP', 20), 'token-1'))
+                    .mockReturnValueOnce(page(keys('PAGE', 5), 'token-2'))
+
+                const results = await JiraClient.getSearchResults('project = TEST', { offset: 20, limit: 5, fields: ['summary'], account: account2025 })
+
+                expect(results.issues.map(issue => issue.key)).toEqual(keys('PAGE', 5))
+                expect(results.startAt).toEqual(20)
+                expect(results.account).toBe(account2025)
+                expect(requestUrlMock).toHaveBeenCalledTimes(2)
+                expect(calledParams(0).get('fields')).toEqual('key')
+                expect(calledParams(0).get('maxResults')).toEqual('20')
+                expect(calledParams(0).has('nextPageToken')).toEqual(false)
+                expect(calledParams(1).get('fields')).toEqual('summary')
+                expect(calledParams(1).get('maxResults')).toEqual('5')
+                expect(calledParams(1).get('nextPageToken')).toEqual('token-1')
+            })
+
+            test('skips over several pages when Jira returns fewer issues than asked for', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page(keys('SKIP', 100), 'token-1'))
+                    .mockReturnValueOnce(page(keys('SKIP', 20), 'token-2'))
+                    .mockReturnValueOnce(page(keys('PAGE', 3)))
+
+                const results = await JiraClient.getSearchResults('project = TEST', { offset: 120, limit: 10, account: account2025 })
+
+                expect(results.issues.map(issue => issue.key)).toEqual(keys('PAGE', 3))
+                expect(results.isLast).toEqual(true)
+                expect(calledParams(0).get('maxResults')).toEqual('120')
+                // Only the issues still to skip
+                expect(calledParams(1).get('maxResults')).toEqual('20')
+                expect(calledParams(1).get('nextPageToken')).toEqual('token-1')
+                expect(calledParams(2).get('nextPageToken')).toEqual('token-2')
+            })
+
+            test('a page with more issues than asked for while skipping is an error, not lost issues', async () => {
+                requestUrlMock.mockReturnValueOnce(page(keys('SKIP', 50), 'token-1'))
+
+                await expect(JiraClient.getSearchResults('project = TEST', { offset: 20, limit: 5, account: account2025 }))
+                    .rejects.toThrow('Jira returned more issues than asked for while skipping to offset 20')
+            })
+
+            test('a failed request while skipping tells so', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page(keys('SKIP', 100), 'token-1'))
+                    .mockReturnValueOnce({ status: 429, headers: defaultHeaders, json: { errorMessages: ['Rate limit exceeded'] } } as any)
+
+                await expect(JiraClient.getSearchResults('project = TEST', { offset: 120, limit: 5, account: account2025 }))
+                    .rejects.toThrow(/^Failed while skipping to offset 120: .*Rate limit exceeded/)
+            })
+
+            test.each([Infinity, 'Infinity', 1e21])('an offset of %p is refused before any request', async (offset) => {
+                await expect(JiraClient.getSearchResults('project = TEST', { offset: offset as number, account: account2025 }))
+                    .rejects.toThrow('The offset must be a finite number')
+                expect(requestUrlMock).not.toHaveBeenCalled()
+            })
+
+            test('a failed first skip request tells so too', async () => {
+                requestUrlMock.mockReturnValueOnce({ status: 429, headers: defaultHeaders, json: { errorMessages: ['Rate limit exceeded'] } } as any)
+
+                await expect(JiraClient.getSearchResults('project = TEST', { offset: 120, limit: 5, account: account2025 }))
+                    .rejects.toThrow(/^Failed while skipping to offset 120: .*Rate limit exceeded/)
+            })
+
+            test('a last page without issues gives no issues', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page(keys('SKIP', 20), 'token-1'))
+                    .mockReturnValueOnce(ok({ isLast: true }))
+
+                const results = await JiraClient.getSearchResults('project = TEST', { offset: 20, limit: 5, account: account2025 })
+
+                expect(results.issues).toEqual([])
+            })
+
+            test('asks for at most 5000 issues per skipped page', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page(keys('SKIP', 5000), 'token-1'))
+                    .mockReturnValueOnce(page(keys('SKIP', 2000), 'token-2'))
+                    .mockReturnValueOnce(page(keys('PAGE', 1)))
+
+                await JiraClient.getSearchResults('project = TEST', { offset: 7000, limit: 1, account: account2025 })
+
+                expect(calledParams(0).get('maxResults')).toEqual('5000')
+                expect(calledParams(1).get('maxResults')).toEqual('2000')
+            })
+
+            test('follows the token after an empty page', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page([], 'token-1'))
+                    .mockReturnValueOnce(page(keys('SKIP', 20), 'token-2'))
+                    .mockReturnValueOnce(page(keys('PAGE', 1)))
+
+                const results = await JiraClient.getSearchResults('project = TEST', { offset: 20, account: account2025 })
+
+                expect(results.issues.map(issue => issue.key)).toEqual(keys('PAGE', 1))
+                expect(calledParams(1).get('nextPageToken')).toEqual('token-1')
+                expect(calledParams(1).get('maxResults')).toEqual('20')
+            })
+
+            test('stops with an error after 10 empty pages in a row', async () => {
+                for (let i = 0; i < 10; i++) {
+                    requestUrlMock.mockReturnValueOnce(page([], `token-${i}`))
+                }
+
+                await expect(JiraClient.getSearchResults('project = TEST', { offset: 20, account: account2025 }))
+                    .rejects.toThrow('Jira returned 10 empty pages in a row while skipping to offset 20')
+                expect(requestUrlMock).toHaveBeenCalledTimes(10)
+            })
+
+            test('rounds an offset down to a whole number', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page(keys('SKIP', 2), 'token-1'))
+                    .mockReturnValueOnce(page(keys('PAGE', 1)))
+
+                await JiraClient.getSearchResults('project = TEST', { offset: 2.5, account: account2025 })
+
+                expect(calledParams(0).get('maxResults')).toEqual('2')
+            })
+
+            test.each([
+                ['ends before the offset', page(keys('SKIP', 15))],
+                ['ends right at the offset', page(keys('SKIP', 20))],
+                ['has no issues at all', ok({ isLast: true })],
+            ])('gives empty results when the search %s', async (_case, lastPage) => {
+                requestUrlMock.mockReturnValueOnce(lastPage)
+
+                const results = await JiraClient.getSearchResults('project = TEST', { offset: 20, account: account2025 })
+
+                expect(results).toEqual({ issues: [], startAt: 20, isLast: true, account: account2025 })
+                expect(requestUrlMock).toHaveBeenCalledTimes(1)
+            })
+
+            test('without an account given, the first request already skips for a 2025 account that answers', async () => {
+                SettingsData.accounts = [account2025]
+                requestUrlMock
+                    .mockReturnValueOnce(page(keys('SKIP', 20), 'token-1'))
+                    .mockReturnValueOnce(page(keys('PAGE', 5)))
+
+                const results = await JiraClient.getSearchResults('project = TEST', { offset: 20, limit: 5 })
+
+                expect(results.issues.map(issue => issue.key)).toEqual(keys('PAGE', 5))
+                expect(results.account).toBe(account2025)
+                expect(requestUrlMock).toHaveBeenCalledTimes(2)
+                expect(calledParams(0).get('fields')).toEqual('key')
+                expect(calledParams(1).get('nextPageToken')).toEqual('token-1')
+            })
+
+            test('the legacy API still uses startAt, in one request', async () => {
+                requestUrlMock.mockReturnValueOnce(ok({ issues: [], startAt: 20, total: 20 }))
+
+                await JiraClient.getSearchResults('project = TEST', { offset: 20, limit: 5, account: TestAccountOpen })
 
                 expect(requestUrlMock).toHaveBeenCalledTimes(1)
-                const calledUrl = (requestUrlMock.mock.calls[0][0] as obsidian.RequestUrlParam).url
-                expect(calledUrl).not.toContain('nextPageToken')
-            } finally {
-                SettingsData.accounts = originalAccounts
-            }
-        })
+                expect(calledParams(0).get('startAt')).toEqual('20')
+                expect(calledParams(0).get('maxResults')).toEqual('5')
+            })
 
-        test('getSearchResults with the 2025 API still works without an offset', async () => {
-            requestUrlMock.mockReturnValue({ status: 200, headers: defaultHeaders, json: { issues: [] } } as any)
-            const account2025 = { ...TestAccountOpen, use2025Api: true }
+            test('without an offset, the 2025 API is asked for the page right away', async () => {
+                requestUrlMock.mockReturnValueOnce(page(keys('PAGE', 2), 'token-1'))
 
-            await expect(JiraClient.getSearchResults('project = TEST', { account: account2025 })).resolves.toBeDefined()
+                const results = await JiraClient.getSearchResults('project = TEST', { limit: 2, fields: ['summary'], account: account2025 })
+
+                expect(results.issues.map(issue => issue.key)).toEqual(keys('PAGE', 2))
+                expect(requestUrlMock).toHaveBeenCalledTimes(1)
+                expect(calledParams(0).get('fields')).toEqual('summary')
+                expect(calledParams(0).has('nextPageToken')).toEqual(false)
+            })
         })
     })
 
