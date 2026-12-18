@@ -80,7 +80,7 @@ columns: key, summary, $Epic Link, $Global Rank, $12313422, -$12313499
 
 ### Several fields with the same name
 
-Jira allows several custom fields with the same name, e.g. one "Story Points" field per project type. A column given by such a name shows only one of these fields. Its header is underlined with dots, and its tooltip lists the ids of all fields with this name and tells which one the column shows.
+Jira allows several custom fields with the same name, e.g. one "Story Points" field per project type. Names that differ only in case, like "Story Points" and "Story points", count as the same name, as columns find names in any case. A column given by such a name shows only one of these fields. Its header is underlined with dots, and its tooltip lists the ids of all fields with this name and tells which one the column shows.
 
 To pick a field, use its id instead of the name, e.g. `$10653`. The column suggestions list these ids after the name.
 
@@ -140,6 +140,8 @@ You can also access the frontmatter section of the linked notes using the [jsonp
 query: status = 'In Progress' order by priority DESC
 columns: key, notes, notes.title, notes.status, notes.tags, notes.tags[0], notes..book[?(@.price<30 && @.category=="fiction")]
 ```
+
+Filters can compare values of the current element (`@.price<30`), but they can't call functions such as `@.title.startsWith("A")` or refer to the root (`$`). Such a filter shows `Invalid path` in the cells of notes that have the filtered key; hover over it for the reason. In notes without that key, the cell stays empty.
 
 ## Copy to clipboard
 The special column `COPY_TO_CLIPBOARD` adds a copy button to each row. By default it copies the issue as an [inline issue](inline-issue) (for example `JIRA:AAA-123`), ready to paste into any note.

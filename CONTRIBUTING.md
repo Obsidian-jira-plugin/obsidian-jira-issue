@@ -42,6 +42,10 @@ Many open PRs on the original repository [marc0l92/obsidian-jira-issue](https://
 
 AI-assisted contributions are welcome. You remain the author: review and test the generated code in depth, to the best of your knowledge and ability and following current best practice, and be ready to explain and defend every change in review.
 
+## Security vulnerabilities
+
+Please don't report vulnerabilities in public issues, pull requests or discussions. Report them privately through **[Report a vulnerability](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/security/advisories/new)** in the Security tab of this repository. See [SECURITY.md](SECURITY.md).
+
 ## Roles
 
 - **Contributors** work via fork and pull request, without organization membership.

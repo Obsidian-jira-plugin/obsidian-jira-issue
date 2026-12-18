@@ -364,14 +364,16 @@ function setAccountCustomFields(account: IJiraIssueAccountSettings, fields: Cust
     for (const [id, name] of fields) {
         idToName[id] = name
         nameToId[name] = id
-        // A field listed twice (e.g. by a proxy) doesn't make its name ambiguous
-        const ids = idsByName[name] ||= []
+        // A field listed twice (e.g. by a proxy) doesn't make its name ambiguous. Columns find names
+        // in any case, so "Story Points" and "Story points" are the same name
+        const ids = idsByName[name.toUpperCase()] ||= []
         if (!ids.includes(id)) {
             ids.push(id)
         }
     }
     // Jira allows several fields with the same name (e.g. one "Story Points" per project type).
-    // The name keeps reading the last one, as before, and the table header tells about the others
+    // The name keeps reading the last one, as before, and the table header tells about the others.
+    // Keyed by the upper case name
     const duplicateIds = Object.fromEntries(Object.entries(idsByName).filter(([, ids]) => ids.length > 1))
     // Virtual field mapping for deprecated Epic fields and Parent fields (only if not provided by Jira server)
     if (!nameToId['EPIC NAME']) nameToId['EPIC NAME'] = 'VIRTUAL_EPIC_NAME'

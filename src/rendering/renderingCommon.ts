@@ -92,7 +92,8 @@ export default {
     },
 
     getFrontMatter(file: TFile): FrontMatterCache {
-        return ObsidianApp.metadataCache.getFileCache(file).frontmatter
+        // No cache yet for a note Obsidian hasn't indexed, e.g. right after the start
+        return ObsidianApp.metadataCache.getFileCache(file)?.frontmatter
     },
 
     renderContainer(children: HTMLElement[]): HTMLElement {
