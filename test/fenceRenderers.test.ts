@@ -37,6 +37,8 @@ function createFakeElement(options: any = {}): any {
     const element: any = {
         className: options.cls || '',
         textContent: options.text || '',
+        title: options.title,
+        attr: options.attr || {},
         children: [],
         appendChild(child: any) { this.children.push(child); return child },
         prepend(child: any) { this.children.unshift(child) },
@@ -255,6 +257,63 @@ describe('SearchFenceRenderer', () => {
         const visit = (el: any) => { if (el?.textContent) texts.push(el.textContent); (el?.children || []).forEach(visit) }
         root.replaceChildren.mock.calls.forEach((call: any[]) => call.forEach(visit))
         expect(texts).toContain('Blue team')
+    })
+
+    test('the header of a column whose name several fields have tells which field it shows', async () => {
+        const account = {
+            ...TestAccountOpen,
+            cache: {
+                ...TestAccountOpen.cache,
+                customFieldsNameToId: { 'Story Points': '10653', Team: '10010', 'Parent Link': '10200' },
+                customFieldsDuplicateIds: { 'STORY POINTS': ['10623', '10653'], 'PARENT LINK': ['10200', '10201'] },
+            },
+        }
+        getSearchResultsMock.mockResolvedValueOnce({ issues: [{ ...chipIssue('AAA-10'), account }], account })
+        const root = buildRootElement()
+
+        await SearchFenceRenderer('type: TABLE\nquery: project = DUP\ncolumns: KEY, $Story Points, -$STORY POINTS, $Team, $Parent Link, -$99999', root, null)
+        await settle()
+
+        const headers: any[] = []
+        const visit = (el: any) => { if (el?.title !== undefined || el?.attr?.['aria-label']) headers.push(el); (el?.children || []).forEach(visit) }
+        root.replaceChildren.mock.calls.forEach((call: any[]) => call.forEach(visit))
+        const hint = 'Several fields are called Story Points: 10623, 10653. This column shows 10653. Use $<id> to pick another one, e.g. $10623'
+        const storyPoints = headers.find(th => th.textContent === 'Story Points')
+        expect(storyPoints.title).toEqual(hint)
+        expect(storyPoints.className).toEqual('jira-issue-ambiguous-column')
+        const compact = headers.find(th => th.textContent === 'S')
+        expect(compact.attr['aria-label']).toEqual(hint)
+        const team = headers.find(th => th.textContent === 'Team')
+        expect(team.title).toEqual('CUSTOM_FIELD')
+        expect(team.className).toEqual('')
+        // Always the parent of the issue, whatever fields have this name
+        const parentLink = headers.find(th => th.textContent === 'Parent Link')
+        expect(parentLink.title).toEqual('CUSTOM_FIELD')
+        // An unknown id doesn't break the table
+        expect(headers.find(th => th.textContent === '9').attr['aria-label']).toEqual('CUSTOM_FIELD')
+    })
+
+    test('the header hint lists the spelling of each field when the names differ only in case', async () => {
+        const account = {
+            ...TestAccountOpen,
+            cache: {
+                ...TestAccountOpen.cache,
+                customFieldsIdToName: { '10016': 'Story Points', '10026': 'Story points' },
+                customFieldsNameToId: { 'Story Points': '10016', 'Story points': '10026' },
+                customFieldsDuplicateIds: { 'STORY POINTS': ['10016', '10026'] },
+            },
+        }
+        getSearchResultsMock.mockResolvedValueOnce({ issues: [{ ...chipIssue('AAA-11'), account }], account })
+        const root = buildRootElement()
+
+        await SearchFenceRenderer('type: TABLE\nquery: project = CASE\ncolumns: KEY, $STORY POINTS', root, null)
+        await settle()
+
+        const headers: any[] = []
+        const visit = (el: any) => { if (el?.title !== undefined) headers.push(el); (el?.children || []).forEach(visit) }
+        root.replaceChildren.mock.calls.forEach((call: any[]) => call.forEach(visit))
+        expect(headers.find(th => th.textContent === 'STORY POINTS').title)
+            .toEqual('Several fields have this name: 10016 (Story Points), 10026 (Story points). This column shows 10016. Use $<id> to pick another one, e.g. $10026')
     })
 
     test('a table with a custom field column given by name is saved once the field names are loaded', async () => {

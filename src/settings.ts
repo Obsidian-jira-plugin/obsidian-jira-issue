@@ -82,6 +82,7 @@ export const DEFAULT_ACCOUNT: IJiraIssueAccountSettings = {
         customFieldsIdToName: {},
         customFieldsNameToId: {},
         customFieldsType: {},
+        customFieldsDuplicateIds: {},
         jqlAutocomplete: {
             fields: [],
             functions: {},

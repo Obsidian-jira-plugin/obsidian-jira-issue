@@ -328,6 +328,29 @@ describe('renderTableColumns', () => {
             })
         })
 
+        test('finds a custom field given by name in another case, as the column suggestions insert it', () => {
+            const issue = {
+                id: '10006',
+                key: 'TASK-6',
+                account: { ...TestAccountOpen, cache: { ...TestAccountOpen.cache, customFieldsNameToId: { 'Story Points': '10016' } } },
+                fields: { customfield_10016: 5 },
+            } as any
+            const columns: ISearchColumn[] = [{ type: ESearchColumnsTypes.CUSTOM_FIELD, compact: false, extra: 'STORY POINTS' }]
+
+            expect(trimIssueForColumns(issue, columns).fields).toEqual({ customfield_10016: 5 })
+        })
+
+        test('finds names in another case of a new load, not of the earlier one', () => {
+            const account = { ...TestAccountOpen, cache: { ...TestAccountOpen.cache, customFieldsNameToId: { 'Story Points': '10016' } as Record<string, string> } }
+            const issue = { id: '10007', key: 'TASK-7', account, fields: { customfield_10016: 5, customfield_10099: 8 } } as any
+            const columns: ISearchColumn[] = [{ type: ESearchColumnsTypes.CUSTOM_FIELD, compact: false, extra: 'STORY POINTS' }]
+            expect(trimIssueForColumns(issue, columns).fields).toEqual({ customfield_10016: 5 })
+
+            // A load replaces the names
+            account.cache.customFieldsNameToId = { 'Story points': '10099' }
+            expect(trimIssueForColumns(issue, columns).fields).toEqual({ customfield_10099: 8 })
+        })
+
         test('keeps what the copy column template can use, people by name only', () => {
             const issue = {
                 id: '10005',

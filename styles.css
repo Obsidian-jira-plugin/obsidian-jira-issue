@@ -486,6 +486,15 @@ th {
     color: red;
 }
 
+.jira-issue-suggestion.is-detail {
+    color: var(--text-muted);
+}
+
+.jira-issue-container th.jira-issue-ambiguous-column {
+    text-decoration: underline dotted;
+    cursor: help;
+}
+
 .jira-issue-inline-mark {
     display: inline-block;
     padding: 2px 5px;

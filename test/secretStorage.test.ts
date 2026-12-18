@@ -28,6 +28,7 @@ describe('SecretStorage Helper', () => {
             customFieldsIdToName: {},
             customFieldsNameToId: {},
             customFieldsType: {},
+            customFieldsDuplicateIds: {},
             jqlAutocomplete: { fields: [], functions: {} },
         },
     }

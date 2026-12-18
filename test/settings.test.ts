@@ -125,6 +125,7 @@ describe('Settings', () => {
                     "customFieldsIdToName": {},
                     "customFieldsNameToId": {},
                     "customFieldsType": {},
+                    "customFieldsDuplicateIds": {},
                     "jqlAutocomplete": {
                         "fields": [],
                         "functions": {},
