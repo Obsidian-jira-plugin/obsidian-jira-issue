@@ -1,11 +1,11 @@
 import { ESprintState, IJiraSprint, IJiraWorklog, ISeries } from "../interfaces/issueInterfaces"
 import API from "./api"
-import moment from "moment"
+import { isoDay } from "../moment"
 import ms from "ms"
 
 function dateTimeToDate(dateTime: string): string {
     if (dateTime.match(/^\d/)) {
-        return moment(dateTime).format('YYYY-MM-DD')
+        return isoDay(dateTime)
     }
     return null
 }

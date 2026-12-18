@@ -1,4 +1,4 @@
-import moment from "moment"
+import { isoDay, moment } from "../moment"
 import ms from "ms"
 import { IMultiSeries, ISeries } from "../interfaces/issueInterfaces"
 import API from "./api"
@@ -41,8 +41,8 @@ export async function getWorklogPerDay(projectKeyOrId: string, startDate: string
     const intervalStart = moment(startDate)
     const intervalEnd = moment(endDate)
     for (const i = intervalStart.clone(); i < intervalEnd; i.add(1, 'd')) {
-        labels.push(i.format('YYYY-MM-DD'))
-        emptySeries[i.format('YYYY-MM-DD')] = 0
+        labels.push(isoDay(i))
+        emptySeries[isoDay(i)] = 0
     }
     const usersSeries: IMultiSeries = {}
     for (const worklog of worklogs) {
@@ -50,7 +50,7 @@ export async function getWorklogPerDay(projectKeyOrId: string, startDate: string
         if (!usersSeries[author]) {
             usersSeries[author] = Object.assign({}, emptySeries)
         }
-        const worklogStart = moment(worklog.started).format('YYYY-MM-DD')
+        const worklogStart = isoDay(worklog.started)
         if (worklogStart in usersSeries[author]) {
             usersSeries[author][worklogStart] += worklog.timeSpentSeconds
         }

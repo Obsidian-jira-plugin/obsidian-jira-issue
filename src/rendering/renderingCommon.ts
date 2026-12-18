@@ -1,5 +1,5 @@
-import moment from "moment"
 import { FrontMatterCache, TFile } from "obsidian"
+import { moment } from "../moment"
 import { IJiraIssue } from "../interfaces/issueInterfaces"
 import { EColorSchema, ERenderStyle, IJiraIssueAccountSettings } from "../interfaces/settingsInterfaces"
 import LastGoodCache, { LastGoodItem } from "../lastGoodCache"

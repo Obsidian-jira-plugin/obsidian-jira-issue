@@ -1,4 +1,5 @@
 import { Keymap, Notice, setIcon, TFile } from "obsidian"
+import { moment } from "../moment"
 import { IJiraDevStatus, IJiraIssue } from "../interfaces/issueInterfaces"
 import RC, { JIRA_STATUS_COLOR_MAP, JIRA_STATUS_COLOR_MAP_BY_NAME } from "./renderingCommon"
 import * as jsonpath from 'jsonpath'
@@ -8,7 +9,6 @@ import { AVATAR_RESOLUTION, ESearchColumnsTypes, IJiraIssueAccountSettings, ISea
 import { getIssue } from "../api/apiBase"
 import { SettingsData } from "../settings"
 import { issueNoteMatcher, openOrCreateIssueNote } from "./issueNote"
-import moment from "moment"
 
 const DESCRIPTION_COMPACT_MAX_LENGTH = 20
 

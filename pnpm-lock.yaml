@@ -29,9 +29,6 @@ importers:
       jsonpath:
         specifier: ^1.3.0
         version: 1.3.0
-      moment:
-        specifier: ^2.30.1
-        version: 2.30.1
       ms:
         specifier: ^2.1.3
         version: 2.1.3
@@ -66,6 +63,9 @@ importers:
       jest:
         specifier: ^29.7.0
         version: 29.7.0(@types/node@18.19.124)
+      moment:
+        specifier: ^2.30.1
+        version: 2.30.1
       obsidian:
         specifier: latest
         version: 1.8.7(@codemirror/state@6.5.2)(@codemirror/view@6.38.2)

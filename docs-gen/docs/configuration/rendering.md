@@ -65,7 +65,7 @@ If this field is kept empty, the default value is used.
 
 ## Date format
 
-This setting defines how dates are shown in `jira-search` tables: the columns `CREATED`, `UPDATED`, `DUE_DATE`, `RESOLUTION_DATE` and `LAST_VIEWED`, also in the tooltip of compact columns. It uses [moment.js format tokens](https://momentjs.com/docs/#/displaying/format/). The settings show an example of the current format while you type.
+This setting defines how dates are shown in `jira-search` tables: the columns `CREATED`, `UPDATED`, `DUE_DATE`, `RESOLUTION_DATE` and `LAST_VIEWED`, also in the tooltip of compact columns. It uses [moment.js format tokens](https://momentjs.com/docs/#/displaying/format/). Month and weekday names (`MMM`, `dddd`, ...) follow the language of Obsidian, and so do the digits in languages that write them differently, such as Arabic. An empty format keeps the date format of your system. The settings show an example of the current format while you type.
 
 | Format | Example |
 | :--- | :--- |
