@@ -3,7 +3,7 @@ import { toDefaultedIssue, IJiraIssue, IJiraSearchResults } from "../interfaces/
 import JiraClient from "../client/jiraClient"
 import LastGoodCache, { trimIssueForChip } from "../lastGoodCache"
 import ObjectsCache from "../objectsCache"
-import { findCustomFieldName, hasCustomFieldColumnsByName, renderTableColumn, trimIssueForColumns } from "./renderTableColumns"
+import { findCustomFieldName, hasCustomFieldColumnsByName, renderTableColumn, trimIssueForColumns, VIRTUAL_CUSTOM_FIELD_ALIASES } from "./renderTableColumns"
 import { SearchView } from "../searchView"
 import { SettingsData } from "../settings"
 import RC, { IStaleInfo } from "./renderingCommon"
@@ -105,7 +105,8 @@ function renderSearchResultsTableHeader(table: HTMLElement, searchView: SearchVi
         // Custom field
         if (column.type === ESearchColumnsTypes.CUSTOM_FIELD) {
             if (Number(column.extra)) {
-                name = account.cache.customFieldsIdToName[column.extra]
+                // An unknown id, or names not loaded yet
+                name = account.cache.customFieldsIdToName[column.extra] || column.extra
             } else {
                 name = column.extra
                 hint = getDuplicateFieldHint(account, column.extra)
@@ -122,8 +123,12 @@ function renderSearchResultsTableHeader(table: HTMLElement, searchView: SearchVi
 
 // For a column given by a name that several custom fields have: which field it shows, and how to pick another
 function getDuplicateFieldHint(account: IJiraIssueAccountSettings, columnName: string): string {
+    // Epic and parent columns always show the epic or parent of the issue, not a field of that name
+    if (VIRTUAL_CUSTOM_FIELD_ALIASES.includes(columnName.toUpperCase())) {
+        return null
+    }
     const fieldName = findCustomFieldName(account, columnName)
-    const ids = fieldName && account.cache.customFieldsDuplicateIds?.[fieldName]
+    const ids = fieldName && account.cache.customFieldsDuplicateIds?.[fieldName.toUpperCase()]
     if (!ids) {
         return null
     }

@@ -716,7 +716,15 @@ describe('JiraClient', () => {
             await JiraClient.updateCustomFieldsCache()
             // The name reads the last field, as before
             expect((TestAccountOpen.cache.customFieldsNameToId as any)['Story Points']).toEqual('10653')
-            expect(TestAccountOpen.cache.customFieldsDuplicateIds).toEqual({ 'Story Points': ['10623', '10653'] })
+            expect(TestAccountOpen.cache.customFieldsDuplicateIds).toEqual({ 'STORY POINTS': ['10623', '10653'] })
+        })
+
+        test('updateCustomFieldsCache counts names differing only in case as the same name', async () => {
+            SettingsData.accounts = [TestAccountOpen]
+            const field = (id: number, name: string) => ({ id: `customfield_${id}`, name, custom: true, schema: { customId: id } })
+            requestUrlMock.mockReturnValue({ status: 200, headers: defaultHeaders, json: [field(10016, 'Story Points'), field(10026, 'Story points')] } as any)
+            await JiraClient.updateCustomFieldsCache()
+            expect(TestAccountOpen.cache.customFieldsDuplicateIds).toEqual({ 'STORY POINTS': ['10016', '10026'] })
         })
 
         test('updateCustomFieldsCache does not count a field listed twice as a name several fields have', async () => {

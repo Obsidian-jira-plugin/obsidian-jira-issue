@@ -22,6 +22,18 @@ function getDuplicateFieldIds(): Map<string, string[]> {
     return idsByName
 }
 
+// The names of a field id in all accounts: an id can be another field in another account
+function getFieldNames(id: string): string {
+    const names = new Set<string>()
+    for (const account of SettingsData.accounts || []) {
+        const name = account.cache?.customFieldsIdToName?.[id]
+        if (name) {
+            names.add(String(name).toUpperCase())
+        }
+    }
+    return [...names].join(' / ') || undefined
+}
+
 export class ColumnsSuggest extends EditorSuggest<SuggestionEntry> {
 
     constructor(app: App) {
@@ -89,8 +101,7 @@ export class ColumnsSuggest extends EditorSuggest<SuggestionEntry> {
         // followed by the ids of these fields
         query = query.replace(/^\$/, '')
         const duplicateIds = getDuplicateFieldIds()
-        const sharedNameById = new Map<string, string>()
-        duplicateIds.forEach((ids, name) => ids.forEach(id => sharedNameById.set(id, name)))
+        const sharedIds = new Set([...duplicateIds.values()].flat())
         const suggested = new Set<string>()
         const suggest = (name: string, detail?: string) => {
             if (suggestions.length < this.limit && !suggested.has(name)) {
@@ -101,9 +112,9 @@ export class ColumnsSuggest extends EditorSuggest<SuggestionEntry> {
         for (const column of SettingsData.cache.columns) {
             if (suggestions.length >= this.limit) break
             if (column.toUpperCase().startsWith(query)) {
-                suggest(column, sharedNameById.get(column))
+                suggest(column, sharedIds.has(column) ? getFieldNames(column) : undefined)
                 for (const id of duplicateIds.get(column.toUpperCase()) || []) {
-                    suggest(id, column)
+                    suggest(id, getFieldNames(id))
                 }
             }
         }

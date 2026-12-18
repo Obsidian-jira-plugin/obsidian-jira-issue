@@ -13,7 +13,12 @@ describe('ColumnsSuggest', () => {
     beforeEach(() => {
         // As built by the custom field load: id and upper case name for each field
         SettingsData.cache.columns = ['10623', 'STORY POINTS', '10010', 'TEAM', '10653', 'STORY POINTS']
-        SettingsData.accounts = [{ cache: { customFieldsDuplicateIds: { 'Story Points': ['10623', '10653'] } } } as any]
+        SettingsData.accounts = [{
+            cache: {
+                customFieldsIdToName: { '10623': 'Story Points', '10010': 'Team', '10653': 'Story Points' },
+                customFieldsDuplicateIds: { 'STORY POINTS': ['10623', '10653'] },
+            },
+        } as any]
     })
 
     test('a name several fields have is suggested once, followed by their ids', () => {
@@ -28,6 +33,13 @@ describe('ColumnsSuggest', () => {
         expect(suggestionsFor('$106')).toEqual([
             { name: '10623', isCompact: false, isCustomField: true, detail: 'STORY POINTS' },
             { name: '10653', isCompact: false, isCustomField: true, detail: 'STORY POINTS' },
+        ])
+    })
+
+    test('an id that is another field in another account shows both names', () => {
+        SettingsData.accounts.push({ cache: { customFieldsIdToName: { '10623': 'Team' }, customFieldsDuplicateIds: {} } } as any)
+        expect(suggestionsFor('$10623')).toEqual([
+            { name: '10623', isCompact: false, isCustomField: true, detail: 'STORY POINTS / TEAM' },
         ])
     })
 

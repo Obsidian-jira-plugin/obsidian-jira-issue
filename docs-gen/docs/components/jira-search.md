@@ -80,7 +80,7 @@ columns: key, summary, $Epic Link, $Global Rank, $12313422, -$12313499
 
 ### Several fields with the same name
 
-Jira allows several custom fields with the same name, e.g. one "Story Points" field per project type. A column given by such a name shows only one of these fields. Its header is underlined with dots, and its tooltip lists the ids of all fields with this name and tells which one the column shows.
+Jira allows several custom fields with the same name, e.g. one "Story Points" field per project type. Names that differ only in case, like "Story Points" and "Story points", count as the same name, as columns find names in any case. A column given by such a name shows only one of these fields. Its header is underlined with dots, and its tooltip lists the ids of all fields with this name and tells which one the column shows.
 
 To pick a field, use its id instead of the name, e.g. `$10653`. The column suggestions list these ids after the name.
 

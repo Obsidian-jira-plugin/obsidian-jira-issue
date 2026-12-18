@@ -216,14 +216,14 @@ describe('SearchFenceRenderer', () => {
             ...TestAccountOpen,
             cache: {
                 ...TestAccountOpen.cache,
-                customFieldsNameToId: { 'Story Points': '10653', Team: '10010' },
-                customFieldsDuplicateIds: { 'Story Points': ['10623', '10653'] },
+                customFieldsNameToId: { 'Story Points': '10653', Team: '10010', 'Parent Link': '10200' },
+                customFieldsDuplicateIds: { 'STORY POINTS': ['10623', '10653'], 'PARENT LINK': ['10200', '10201'] },
             },
         }
         getSearchResultsMock.mockResolvedValueOnce({ issues: [{ ...chipIssue('AAA-10'), account }], account })
         const root = buildRootElement()
 
-        await SearchFenceRenderer('type: TABLE\nquery: project = DUP\ncolumns: KEY, $Story Points, -$STORY POINTS, $Team', root, null)
+        await SearchFenceRenderer('type: TABLE\nquery: project = DUP\ncolumns: KEY, $Story Points, -$STORY POINTS, $Team, $Parent Link, -$99999', root, null)
         await settle()
 
         const headers: any[] = []
@@ -238,6 +238,11 @@ describe('SearchFenceRenderer', () => {
         const team = headers.find(th => th.textContent === 'Team')
         expect(team.title).toEqual('CUSTOM_FIELD')
         expect(team.className).toEqual('')
+        // Always the parent of the issue, whatever fields have this name
+        const parentLink = headers.find(th => th.textContent === 'Parent Link')
+        expect(parentLink.title).toEqual('CUSTOM_FIELD')
+        // An unknown id doesn't break the table
+        expect(headers.find(th => th.textContent === '9').attr['aria-label']).toEqual('CUSTOM_FIELD')
     })
 
     test('a table with a custom field column given by name is saved once the field names are loaded', async () => {

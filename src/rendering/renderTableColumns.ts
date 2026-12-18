@@ -621,8 +621,25 @@ export function findCustomFieldName(account: IJiraIssueAccountSettings, name: st
     if (Object.prototype.hasOwnProperty.call(nameToId, name)) {
         return name
     }
-    const upperName = name.toUpperCase()
-    return Object.keys(nameToId).find(key => key.toUpperCase() === upperName) || null
+    return getNamesByUpperCase(nameToId).get(name.toUpperCase()) || null
+}
+
+// Built once per loaded name list (a load replaces the object), as columns look names up for every cell
+const namesByUpperCase = new WeakMap<Record<string, string>, Map<string, string>>()
+
+function getNamesByUpperCase(nameToId: Record<string, string>): Map<string, string> {
+    let names = namesByUpperCase.get(nameToId)
+    if (!names) {
+        names = new Map()
+        for (const name of Object.keys(nameToId)) {
+            // The first one, as before
+            if (!names.has(name.toUpperCase())) {
+                names.set(name.toUpperCase(), name)
+            }
+        }
+        namesByUpperCase.set(nameToId, names)
+    }
+    return names
 }
 
 function resolveCustomFieldColumn(issue: IJiraIssue, customField: string): CustomFieldColumn {
