@@ -92,9 +92,10 @@ function withBuiltInIcons(issue: IJiraIssue): IJiraIssue {
 
 function prune(): void {
     const oldestKept = Date.now() - MAX_AGE_MS
-    const valid = Object.keys(entries).filter(key => entries[key].updateTime > oldestKept && findAccount(entries[key]))
-    // One entry of names per account, which the issues and searches must not push out
+    // One entry of names per account, which the issues and searches must not push out. It is replaced on
+    // every load and only written when the names change, so it doesn't get too old either
     const isNames = (key: string) => key.startsWith(CUSTOM_FIELD_NAMES_PREFIX)
+    const valid = Object.keys(entries).filter(key => (isNames(key) || entries[key].updateTime > oldestKept) && findAccount(entries[key]))
     const kept = valid.filter(key => !isNames(key))
         .sort((a, b) => entries[b].updateTime - entries[a].updateTime)
         .slice(0, MAX_ENTRIES)
@@ -104,6 +105,11 @@ function prune(): void {
         prunedEntries[key] = entries[key]
     }
     entries = prunedEntries
+}
+
+function sameCustomFieldNames(a: StoredCustomFieldNames, b: StoredCustomFieldNames): boolean {
+    const sorted = (names: StoredCustomFieldNames) => JSON.stringify([...(names?.fields || [])].sort((x, y) => String(x).localeCompare(String(y))))
+    return a?.host === b.host && sorted(a) === sorted(b)
 }
 
 function put(key: string, account: IJiraIssueAccountSettings, data: unknown, fetchGeneration: number): void {
@@ -257,7 +263,15 @@ export default {
     },
 
     rememberCustomFieldNames(account: IJiraIssueAccountSettings, fields: CustomFieldName[], fetchGeneration: number): void {
-        put(`${CUSTOM_FIELD_NAMES_PREFIX}${account.id}`, account, { host: account.host, fields } as StoredCustomFieldNames, fetchGeneration)
+        const key = `${CUSTOM_FIELD_NAMES_PREFIX}${account?.id}`
+        const names: StoredCustomFieldNames = { host: account?.host, fields }
+        // Names are loaded on every start: unchanged names aren't written again, which would change the
+        // synced file each time. Jira may list the fields in another order
+        const saved = entries[key]
+        if (saved && saved.accountId === account?.id && sameCustomFieldNames(saved.data as StoredCustomFieldNames, names)) {
+            return
+        }
+        put(key, account, names, fetchGeneration)
     },
 
     // The custom field names saved for the account, null if there are none for its current host

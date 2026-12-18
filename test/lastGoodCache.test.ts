@@ -298,6 +298,27 @@ describe('LastGoodCache', () => {
             expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toEqual([['10010', 'Team']])
         })
 
+        test('unchanged names are not written again, in any order, and are kept however old', async () => {
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, LastGoodCache.generation())
+            await LastGoodCache.flush()
+            adapter.write.mockClear()
+
+            jest.setSystemTime(kFakeDateNow.getTime() + 14 * 24 * 60 * 60 * 1000)
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, [...fields].reverse(), LastGoodCache.generation())
+            await LastGoodCache.flush()
+            expect(adapter.write).not.toHaveBeenCalled()
+
+            // Changed names are written
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, [...fields, ['10099', 'Size']], LastGoodCache.generation())
+            await LastGoodCache.flush()
+            expect(adapter.write).toHaveBeenCalled()
+
+            // Long after the last write, when other entries are dropped
+            jest.setSystemTime(kFakeDateNow.getTime() + 60 * 24 * 60 * 60 * 1000)
+            await reload({ [kFilePath]: adapter.files[kFilePath] })
+            expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toEqual([...fields, ['10099', 'Size']])
+        })
+
         test('saved for another host are not used', () => {
             LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, LastGoodCache.generation())
 
