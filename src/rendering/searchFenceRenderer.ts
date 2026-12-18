@@ -133,7 +133,13 @@ function getDuplicateFieldHint(account: IJiraIssueAccountSettings, columnName: s
         return null
     }
     const shownId = account.cache.customFieldsNameToId[fieldName]
-    return `Several fields are called ${fieldName}: ${ids.join(', ')}. This column shows ${shownId}. Use $<id> to pick another one, e.g. $${ids.find(id => id !== shownId)}`
+    const pickOther = `This column shows ${shownId}. Use $<id> to pick another one, e.g. $${ids.find(id => id !== shownId)}`
+    const names = ids.map(id => account.cache.customFieldsIdToName?.[id] || fieldName)
+    if (names.every(name => name === fieldName)) {
+        return `Several fields are called ${fieldName}: ${ids.join(', ')}. ${pickOther}`
+    }
+    // Names that differ only in case
+    return `Several fields have this name: ${ids.map((id, i) => `${id} (${names[i]})`).join(', ')}. ${pickOther}`
 }
 
 async function renderSearchResultsTableBody(table: HTMLElement, searchView: SearchView, searchResults: IJiraSearchResults, offline: boolean): Promise<void> {

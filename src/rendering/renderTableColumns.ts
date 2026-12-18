@@ -617,7 +617,10 @@ type CustomFieldColumn = { kind: 'EPIC' } | { kind: 'PARENT' } | { kind: 'FIELD'
 // The custom field name as Jira spells it. Column names are checked and suggested in upper case,
 // so a column may spell it differently. A name spelled exactly like this comes first
 export function findCustomFieldName(account: IJiraIssueAccountSettings, name: string): string {
-    const nameToId = account?.cache?.customFieldsNameToId || {}
+    const nameToId = account?.cache?.customFieldsNameToId
+    if (!nameToId) {
+        return null
+    }
     if (Object.prototype.hasOwnProperty.call(nameToId, name)) {
         return name
     }

@@ -43,6 +43,13 @@ describe('ColumnsSuggest', () => {
         ])
     })
 
+    test('an id that no name is shared for shows its names when the accounts differ', () => {
+        SettingsData.accounts.push({ cache: { customFieldsIdToName: { '10010': 'Sprint Goal' }, customFieldsDuplicateIds: {} } } as any)
+        expect(suggestionsFor('$10010')).toEqual([
+            { name: '10010', isCompact: false, isCustomField: true, detail: 'TEAM / SPRINT GOAL' },
+        ])
+    })
+
     test('a name only one field has gets no ids', () => {
         expect(suggestionsFor('-$te')).toEqual([
             { name: 'TEAM', isCompact: true, isCustomField: true, detail: undefined },

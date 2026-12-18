@@ -245,6 +245,29 @@ describe('SearchFenceRenderer', () => {
         expect(headers.find(th => th.textContent === '9').attr['aria-label']).toEqual('CUSTOM_FIELD')
     })
 
+    test('the header hint lists the spelling of each field when the names differ only in case', async () => {
+        const account = {
+            ...TestAccountOpen,
+            cache: {
+                ...TestAccountOpen.cache,
+                customFieldsIdToName: { '10016': 'Story Points', '10026': 'Story points' },
+                customFieldsNameToId: { 'Story Points': '10016', 'Story points': '10026' },
+                customFieldsDuplicateIds: { 'STORY POINTS': ['10016', '10026'] },
+            },
+        }
+        getSearchResultsMock.mockResolvedValueOnce({ issues: [{ ...chipIssue('AAA-11'), account }], account })
+        const root = buildRootElement()
+
+        await SearchFenceRenderer('type: TABLE\nquery: project = CASE\ncolumns: KEY, $STORY POINTS', root, null)
+        await settle()
+
+        const headers: any[] = []
+        const visit = (el: any) => { if (el?.title !== undefined) headers.push(el); (el?.children || []).forEach(visit) }
+        root.replaceChildren.mock.calls.forEach((call: any[]) => call.forEach(visit))
+        expect(headers.find(th => th.textContent === 'STORY POINTS').title)
+            .toEqual('Several fields have this name: 10016 (Story Points), 10026 (Story points). This column shows 10016. Use $<id> to pick another one, e.g. $10026')
+    })
+
     test('a table with a custom field column given by name is saved once the field names are loaded', async () => {
         getSearchResultsMock.mockResolvedValueOnce({ issues: [chipIssue('AAA-5')], account: TestAccountOpen })
 

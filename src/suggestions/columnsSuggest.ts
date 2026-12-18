@@ -14,24 +14,24 @@ interface SuggestionEntry {
 function getDuplicateFieldIds(): Map<string, string[]> {
     const idsByName = new Map<string, string[]>()
     for (const account of SettingsData.accounts || []) {
+        // Keyed by the upper case name already
         for (const [name, ids] of Object.entries(account.cache?.customFieldsDuplicateIds || {})) {
-            const upperName = name.toUpperCase()
-            idsByName.set(upperName, [...new Set([...(idsByName.get(upperName) || []), ...ids])])
+            idsByName.set(name, [...new Set([...(idsByName.get(name) || []), ...ids])])
         }
     }
     return idsByName
 }
 
 // The names of a field id in all accounts: an id can be another field in another account
-function getFieldNames(id: string): string {
+function getFieldNames(id: string): string[] {
     const names = new Set<string>()
     for (const account of SettingsData.accounts || []) {
         const name = account.cache?.customFieldsIdToName?.[id]
         if (name) {
-            names.add(String(name).toUpperCase())
+            names.add(name.toUpperCase())
         }
     }
-    return [...names].join(' / ') || undefined
+    return [...names]
 }
 
 export class ColumnsSuggest extends EditorSuggest<SuggestionEntry> {
@@ -112,9 +112,11 @@ export class ColumnsSuggest extends EditorSuggest<SuggestionEntry> {
         for (const column of SettingsData.cache.columns) {
             if (suggestions.length >= this.limit) break
             if (column.toUpperCase().startsWith(query)) {
-                suggest(column, sharedIds.has(column) ? getFieldNames(column) : undefined)
+                // An id gets its name when the name alone doesn't tell the field
+                const names = getFieldNames(column)
+                suggest(column, sharedIds.has(column) || names.length > 1 ? names.join(' / ') : undefined)
                 for (const id of duplicateIds.get(column.toUpperCase()) || []) {
-                    suggest(id, getFieldNames(id))
+                    suggest(id, getFieldNames(id).join(' / '))
                 }
             }
         }
