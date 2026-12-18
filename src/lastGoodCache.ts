@@ -10,6 +10,8 @@ import { SettingsData } from "./settings"
 // are rendered. Unlike ObjectsCache, entries survive settings changes; they are dropped after
 // MAX_AGE_MS without a successful refresh, beyond MAX_ENTRIES, when their account is removed,
 // or by the "Clear cache" command.
+// The custom field names of each account are kept too, so custom field columns given by name can
+// show saved results after an offline start.
 
 const FILE_VERSION = 2
 const SAVE_DELAY_MS = 2000
@@ -32,6 +34,17 @@ export interface LastGoodItem<T> {
     updateTime: number
     data: T
 }
+
+// Id and name of a custom field
+export type CustomFieldName = [string, string]
+
+interface StoredCustomFieldNames {
+    // Names saved for another host don't count, e.g. after the host of the account was changed
+    host: string
+    fields: CustomFieldName[]
+}
+
+const CUSTOM_FIELD_NAMES_PREFIX = 'fields:'
 
 let entries: Record<string, StoredEntry> = {}
 let adapter: DataAdapter = null
@@ -79,15 +92,24 @@ function withBuiltInIcons(issue: IJiraIssue): IJiraIssue {
 
 function prune(): void {
     const oldestKept = Date.now() - MAX_AGE_MS
-    const kept = Object.keys(entries)
-        .filter(key => entries[key].updateTime > oldestKept && findAccount(entries[key]))
+    // One entry of names per account, which the issues and searches must not push out. It is replaced on
+    // every load and only written when the names change, so it doesn't get too old either
+    const isNames = (key: string) => key.startsWith(CUSTOM_FIELD_NAMES_PREFIX)
+    const valid = Object.keys(entries).filter(key => (isNames(key) || entries[key].updateTime > oldestKept) && findAccount(entries[key]))
+    const kept = valid.filter(key => !isNames(key))
         .sort((a, b) => entries[b].updateTime - entries[a].updateTime)
         .slice(0, MAX_ENTRIES)
+        .concat(valid.filter(isNames))
     const prunedEntries: Record<string, StoredEntry> = {}
     for (const key of kept) {
         prunedEntries[key] = entries[key]
     }
     entries = prunedEntries
+}
+
+function sameCustomFieldNames(a: StoredCustomFieldNames, b: StoredCustomFieldNames): boolean {
+    const sorted = (names: StoredCustomFieldNames) => JSON.stringify([...(names?.fields || [])].sort((x, y) => String(x).localeCompare(String(y))))
+    return a?.host === b.host && sorted(a) === sorted(b)
 }
 
 function put(key: string, account: IJiraIssueAccountSettings, data: unknown, fetchGeneration: number): void {
@@ -238,5 +260,31 @@ export default {
 
     getCount(cacheKey: string): LastGoodItem<IJiraSearchResults> {
         return take<IJiraSearchResults>(`count:${cacheKey}`, (searchResults, account) => ({ ...searchResults, account }))
+    },
+
+    rememberCustomFieldNames(account: IJiraIssueAccountSettings, fields: CustomFieldName[], fetchGeneration: number): void {
+        const key = `${CUSTOM_FIELD_NAMES_PREFIX}${account?.id}`
+        const names: StoredCustomFieldNames = { host: account?.host, fields }
+        // Names are loaded on every start: unchanged names aren't written again, which would change the
+        // synced file each time. Jira may list the fields in another order
+        const saved = entries[key]
+        if (saved && saved.accountId === account?.id && sameCustomFieldNames(saved.data as StoredCustomFieldNames, names)) {
+            return
+        }
+        put(key, account, names, fetchGeneration)
+    },
+
+    // The custom field names saved for the account, null if there are none for its current host
+    getCustomFieldNames(account: IJiraIssueAccountSettings): CustomFieldName[] {
+        if (!account?.id) {
+            return null
+        }
+        const saved = take<StoredCustomFieldNames>(`${CUSTOM_FIELD_NAMES_PREFIX}${account.id}`, names => names)
+        if (!saved || saved.data?.host !== account.host || !Array.isArray(saved.data.fields)) {
+            return null
+        }
+        // The file is part of the vault and may have been changed, e.g. by a sync conflict
+        const isName = (field: unknown) => Array.isArray(field) && field.length === 2 && field.every(part => typeof part === 'string')
+        return saved.data.fields.filter(isName)
     },
 }

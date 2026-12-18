@@ -269,6 +269,87 @@ describe('LastGoodCache', () => {
         expect(LastGoodCache.getIssue('AAA-500')).not.toBeNull()
     })
 
+    describe('custom field names', () => {
+        const fields: [string, string][] = [['10623', 'Story Points'], ['10653', 'Story Points'], ['10010', 'Team']]
+
+        test('are kept per account with their host and survive a reload', async () => {
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, LastGoodCache.generation())
+            await LastGoodCache.flush()
+
+            await reload({ [kFilePath]: adapter.files[kFilePath] })
+
+            expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toEqual(fields)
+            expect(LastGoodCache.getCustomFieldNames(kAccountBasic as any)).toBeNull()
+        })
+
+        test('a damaged entry in the file only gives its readable names', async () => {
+            const file = {
+                version: 2,
+                entries: {
+                    'fields:id-open': {
+                        updateTime: kFakeDateNow.getTime(),
+                        accountId: 'id-open',
+                        data: { host: kAccountOpen.host, fields: [['10010', 'Team'], null, ['10011'], 'x', [10012, 'Size']] },
+                    },
+                },
+            }
+            await reload({ [kFilePath]: JSON.stringify(file) })
+
+            expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toEqual([['10010', 'Team']])
+        })
+
+        test('unchanged names are not written again, in any order, and are kept however old', async () => {
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, LastGoodCache.generation())
+            await LastGoodCache.flush()
+            adapter.write.mockClear()
+
+            jest.setSystemTime(kFakeDateNow.getTime() + 14 * 24 * 60 * 60 * 1000)
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, [...fields].reverse(), LastGoodCache.generation())
+            await LastGoodCache.flush()
+            expect(adapter.write).not.toHaveBeenCalled()
+
+            // Changed names are written
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, [...fields, ['10099', 'Size']], LastGoodCache.generation())
+            await LastGoodCache.flush()
+            expect(adapter.write).toHaveBeenCalled()
+
+            // Long after the last write, when other entries are dropped
+            jest.setSystemTime(kFakeDateNow.getTime() + 60 * 24 * 60 * 60 * 1000)
+            await reload({ [kFilePath]: adapter.files[kFilePath] })
+            expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toEqual([...fields, ['10099', 'Size']])
+        })
+
+        test('saved for another host are not used', () => {
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, LastGoodCache.generation())
+
+            expect(LastGoodCache.getCustomFieldNames({ ...kAccountOpen, host: 'https://other.example.com' } as any)).toBeNull()
+        })
+
+        test('are removed by Clear cache, and names loaded before it are not saved', async () => {
+            const generationAtLoadStart = LastGoodCache.generation()
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, generationAtLoadStart)
+
+            await LastGoodCache.clear()
+            LastGoodCache.rememberCustomFieldNames(kAccountBasic as any, fields, generationAtLoadStart)
+
+            expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toBeNull()
+            expect(LastGoodCache.getCustomFieldNames(kAccountBasic as any)).toBeNull()
+        })
+
+        test('are not pushed out by 500 newer issues', async () => {
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, LastGoodCache.generation())
+            for (let i = 0; i < 500; i++) {
+                jest.setSystemTime(kFakeDateNow.getTime() + 1 + i)
+                rememberIssue(`AAA-${i}`, kAccountBasic)
+            }
+            await LastGoodCache.flush()
+
+            expect(Object.keys(JSON.parse(adapter.files[kFilePath]).entries)).toHaveLength(501)
+            expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toEqual(fields)
+            expect(LastGoodCache.getIssue('AAA-0')).not.toBeNull()
+        })
+    })
+
     test('Entries of removed accounts are dropped from the file', async () => {
         rememberIssue('AAA-123', kAccountBasic)
         SettingsData.accounts = [kAccountOpen as any]

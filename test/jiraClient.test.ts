@@ -2,6 +2,7 @@ import * as obsidian from 'obsidian'
 import JiraClient from '../src/client/jiraClient'
 import { TestAccountOpen } from './testData'
 import { DEFAULT_SETTINGS, SettingsData } from '../src/settings'
+import LastGoodCache from '../src/lastGoodCache'
 
 const kIssueKey = 'AAA-123'
 const requestUrlMock = jest.spyOn(obsidian, 'requestUrl')
@@ -958,6 +959,79 @@ describe('JiraClient', () => {
 
                 await expect(JiraClient.updateCustomFieldsCache()).resolves.toBeUndefined()
                 expect(await JiraClient.customFieldsLoaded(account)).toEqual(false)
+            })
+
+            describe('with names saved at an earlier start', () => {
+                const saveNames = (account: any, names: [string, string][]) => LastGoodCache.rememberCustomFieldNames(account, names, LastGoodCache.generation())
+
+                afterEach(async () => {
+                    await LastGoodCache.clear()
+                })
+
+                test('an offline start uses them, without counting them as loaded', async () => {
+                    const account = accountWithoutNames('saved')
+                    SettingsData.accounts = [account]
+                    saveNames(account, [['10010', 'Team']])
+                    requestUrlMock.mockReturnValueOnce(forbidden)
+
+                    await JiraClient.updateCustomFieldsCache()
+
+                    expect(account.cache.customFieldsNameToId['Team']).toEqual('10010')
+                    expect(SettingsData.cache.columns).toContain('TEAM')
+                    // A name that isn't among them may still exist, and the names are loaded again later
+                    expect(JiraClient.customFieldNamesKnown()).toEqual(false)
+                    expect(await JiraClient.customFieldsLoaded(account)).toEqual(false)
+                })
+
+                test('a successful load replaces and saves them', async () => {
+                    const account = accountWithoutNames('replaced')
+                    SettingsData.accounts = [account]
+                    saveNames(account, [['10099', 'Old field']])
+                    requestUrlMock.mockReturnValueOnce(forbidden)
+                    await JiraClient.updateCustomFieldsCache()
+
+                    requestUrlMock.mockReturnValueOnce(fields)
+                    now += retryInterval
+                    expect(await JiraClient.customFieldsLoaded(account)).toEqual(true)
+
+                    expect(account.cache.customFieldsNameToId['Old field']).toBeUndefined()
+                    expect(account.cache.customFieldsNameToId['Team']).toEqual('10010')
+                    expect(LastGoodCache.getCustomFieldNames(account)).toEqual([['10010', 'Team']])
+                    expect(JiraClient.customFieldNamesKnown()).toEqual(true)
+                    expect(SettingsData.cache.columns).toContain('TEAM')
+                    expect(SettingsData.cache.columns).not.toContain('OLD FIELD')
+                })
+
+                test('failed retries do not add them to the column suggestions again', async () => {
+                    const account = accountWithoutNames('retried')
+                    SettingsData.accounts = [account]
+                    saveNames(account, [['10010', 'Team']])
+                    requestUrlMock.mockReturnValueOnce(forbidden)
+                    await JiraClient.updateCustomFieldsCache()
+
+                    for (let i = 0; i < 3; i++) {
+                        requestUrlMock.mockReturnValueOnce(forbidden)
+                        now += retryInterval
+                        expect(await JiraClient.customFieldsLoaded(account)).toEqual(false)
+                    }
+
+                    expect(SettingsData.cache.columns.filter(column => column === 'TEAM')).toHaveLength(1)
+                })
+
+                test('they are dropped when the host of the account changed', async () => {
+                    const account = accountWithoutNames('moved')
+                    SettingsData.accounts = [account]
+                    saveNames(account, [['10010', 'Team']])
+                    requestUrlMock.mockReturnValueOnce(forbidden)
+                    await JiraClient.updateCustomFieldsCache()
+
+                    account.host = 'https://other.example.com'
+                    requestUrlMock.mockReturnValueOnce(forbidden)
+                    await JiraClient.updateCustomFieldsCache()
+
+                    expect(account.cache.customFieldsNameToId).toEqual({})
+                    expect(SettingsData.cache.columns).not.toContain('TEAM')
+                })
             })
         })
 

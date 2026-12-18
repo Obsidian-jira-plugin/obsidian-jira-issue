@@ -35,7 +35,9 @@ To keep showing issues, searches and counts when Jira can't be reached, the plug
 
 This file contains Jira data: issue keys, summaries and statuses, and for search tables the fields shown by their columns (for example descriptions, if the table has a description column). People are saved by display name only. Since the file is part of the vault, it is synced and backed up together with it.
 
-Entries that could not be refreshed for 30 days are dropped, the file keeps at most 500 entries, and entries of removed accounts are dropped too. The `Clear cache` command empties the file.
+The file also keeps the custom field names of each account, so that after an offline start, custom field columns given by name (`$Story Points`) still show the saved values. They are only used for the Jira host they were loaded from, and are replaced when the names are loaded again. The file is only rewritten when the names have changed. All custom field names of an account are kept: on a Jira with thousands of custom fields, this takes about 100 KB.
+
+Entries that could not be refreshed for 30 days are dropped (not the custom field names), the file keeps at most 500 entries (not counting the custom field names), and entries of removed accounts are dropped too. The `Clear cache` command empties the file. The custom field names are loaded from Jira right after that and saved again.
 
 ## Debug mode
 In order to help users debug authentication issues and provide useful information when submitting new Issues on GitHub, the plugin provides a way to increase the debug information in the Obsidian.md console.
