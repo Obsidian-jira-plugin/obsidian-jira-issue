@@ -29,7 +29,7 @@ Execute a JQL query to get all the matching issues.
 |-|-|-|-|-|
 | query | True | `string` | - | JQL query to find the issues |
 | options.limit | False | `number > 0` | Configured in Settings | Maximum number of issue to extract |
-| options.offset | False | `number >= 0` | 0 | Number of matching issues to skip, to get the next pages |
+| options.offset | False | `number >= 0` | 0 | Number of matching issues to skip, to get the next pages. Rounded down to a whole number; `Infinity` is refused |
 | options.fields | False | `string[]` | Most of the fields | List of fields to retrieve |
 | options.account | False | `IJiraIssueAccountSettings` | Automatically detect | Jira account to use. Use the [util api](/docs/api/api-util) to retrieve an account object. |
 
@@ -37,7 +37,9 @@ Return value type: [`Promise<IJiraSearchResults>`](https://github.com/marc0l92/o
 
 With **Use 2025 search api** enabled for the account, Jira doesn't return `total` in the search results. Use [getSearchCount](#getSearchCount) to get the number of matching issues. This API has no offset of its own, so `options.offset` is reached by skipping that many issues in pages that contain only the key, before the requested page is fetched. A large offset takes several light requests, about one per 5000 skipped issues.
 
-Jira may return fewer issues than `options.limit`. To get the next page, increase the offset by the number of issues returned (`searchResults.issues.length`), not by the limit. An offset past the last matching issue gives no issues and `isLast: true`.
+Jira may return fewer issues than `options.limit`. To get the next page, increase the offset by the number of issues returned (`searchResults.issues.length`), not by the limit. With the 2025 search API, an offset past the last matching issue gives no issues and `isLast: true`. Without it, compare the offset with `total` instead, as `isLast` isn't set.
+
+With the 2025 search API, every call skips again from the first matching issue. Reading many pages one after the other therefore takes more and more requests: prefer a larger `options.limit` and fewer pages.
 
 ## getSearchCount
 - `$ji.base.getSearchCount(query: string, options: { account?: IJiraIssueAccountSettings } = {})`

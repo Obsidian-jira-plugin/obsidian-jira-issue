@@ -255,6 +255,45 @@ describe('JiraClient', () => {
                 expect(calledParams(2).get('nextPageToken')).toEqual('token-2')
             })
 
+            test('a page with more issues than asked for while skipping is an error, not lost issues', async () => {
+                requestUrlMock.mockReturnValueOnce(page(keys('SKIP', 50), 'token-1'))
+
+                await expect(JiraClient.getSearchResults('project = TEST', { offset: 20, limit: 5, account: account2025 }))
+                    .rejects.toThrow('Jira returned more issues than asked for while skipping to offset 20')
+            })
+
+            test('a failed request while skipping tells so', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page(keys('SKIP', 100), 'token-1'))
+                    .mockReturnValueOnce({ status: 429, headers: defaultHeaders, json: { errorMessages: ['Rate limit exceeded'] } } as any)
+
+                await expect(JiraClient.getSearchResults('project = TEST', { offset: 120, limit: 5, account: account2025 }))
+                    .rejects.toThrow(/^Failed while skipping to offset 120: .*Rate limit exceeded/)
+            })
+
+            test.each([Infinity, 'Infinity', 1e21])('an offset of %p is refused before any request', async (offset) => {
+                await expect(JiraClient.getSearchResults('project = TEST', { offset: offset as number, account: account2025 }))
+                    .rejects.toThrow('The offset must be a finite number')
+                expect(requestUrlMock).not.toHaveBeenCalled()
+            })
+
+            test('a failed first skip request tells so too', async () => {
+                requestUrlMock.mockReturnValueOnce({ status: 429, headers: defaultHeaders, json: { errorMessages: ['Rate limit exceeded'] } } as any)
+
+                await expect(JiraClient.getSearchResults('project = TEST', { offset: 120, limit: 5, account: account2025 }))
+                    .rejects.toThrow(/^Failed while skipping to offset 120: .*Rate limit exceeded/)
+            })
+
+            test('a last page without issues gives no issues', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page(keys('SKIP', 20), 'token-1'))
+                    .mockReturnValueOnce(ok({ isLast: true }))
+
+                const results = await JiraClient.getSearchResults('project = TEST', { offset: 20, limit: 5, account: account2025 })
+
+                expect(results.issues).toEqual([])
+            })
+
             test('asks for at most 5000 issues per skipped page', async () => {
                 requestUrlMock
                     .mockReturnValueOnce(page(keys('SKIP', 5000), 'token-1'))

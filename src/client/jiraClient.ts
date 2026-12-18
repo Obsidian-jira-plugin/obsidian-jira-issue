@@ -563,9 +563,13 @@ export default {
         const opt = {
             fields: options.fields || ['*all'],
             // Jira only takes whole numbers, for startAt as for the number of issues to skip
-            offset: Math.max(Math.floor(options.offset || 0), 0),
+            offset: Math.max(Math.floor(Number(options.offset) || 0), 0),
             limit: options.limit || 50,
             account: options.account || null,
+        }
+        // Infinity or a huge number would be sent as startAt, or skip every matching issue with the 2025 API
+        if (!Number.isSafeInteger(opt.offset)) {
+            throw new Error('The offset must be a finite number')
         }
         const fields = opt.fields.join(',')
         const maxResults = opt.limit > 0 ? opt.limit.toString() : ''
@@ -585,12 +589,20 @@ export default {
                 account: account,
             }
         ) as Promise<IJiraSearchPage2025>
+        // A failed request is told apart from a failed search, as skipping takes several requests
+        const skip = async (toSkip: number, nextPageToken: string, account: IJiraIssueAccountSettings) => {
+            try {
+                return await search(skipParameters2025(query, toSkip, nextPageToken), account)
+            } catch (err) {
+                throw new Error(`Failed while skipping to offset ${opt.offset}: ${err instanceof Error ? err.message : String(err)}`)
+            }
+        }
         // The 2025 search API has no startAt, so the offset is reached by skipping that many issues,
         // in pages with only the key. Without an account given, the first request is already the
         // first of these pages for an account with the 2025 API, and startAt for the others
-        let searchResults = await search(
-            opt.offset > 0 ? skipParameters2025(query, opt.offset) : searchParameters2025(query, fields, maxResults),
-            opt.account)
+        let searchResults = await (opt.offset > 0 && opt.account?.use2025Api
+            ? skip(opt.offset, null, opt.account)
+            : search(opt.offset > 0 ? skipParameters2025(query, opt.offset) : searchParameters2025(query, fields, maxResults), opt.account))
         const account = searchResults.account
         if (opt.offset > 0 && account?.use2025Api) {
             let skipped = 0
@@ -598,6 +610,11 @@ export default {
             for (;;) {
                 const pageSize = searchResults.issues?.length || 0
                 skipped += pageSize
+                // Pages ask for at most the issues still to skip. Issues past the offset would only have their
+                // key, and leaving them out would lose them, so a page with more is an error
+                if (skipped > opt.offset) {
+                    throw new Error(`Jira returned more issues than asked for while skipping to offset ${opt.offset}`)
+                }
                 if (searchResults.isLast || !searchResults.nextPageToken) {
                     // No issues after the offset
                     return { issues: [], startAt: opt.offset, isLast: true, account }
@@ -609,11 +626,13 @@ export default {
                 if (emptyPages >= MAX_EMPTY_PAGES_2025) {
                     throw new Error(`Jira returned ${emptyPages} empty pages in a row while skipping to offset ${opt.offset}`)
                 }
-                searchResults = await search(skipParameters2025(query, opt.offset - skipped, searchResults.nextPageToken), account)
+                searchResults = await skip(opt.offset - skipped, searchResults.nextPageToken, account)
             }
             searchResults = await search(searchParameters2025(query, fields, maxResults, searchResults.nextPageToken), account)
             searchResults.startAt = opt.offset
         }
+        // A last page can come without issues
+        searchResults.issues = searchResults.issues || []
         for (const issue of searchResults.issues) {
             issue.account = searchResults.account
             await fetchIssueImages(issue)
