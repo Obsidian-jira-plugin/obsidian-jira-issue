@@ -1,4 +1,8 @@
 jest.mock('escape-string-regexp', () => (s: string) => s)
+// The build esbuild bundles (the browser field of jsonpath), not the one Node would load. It exports an
+// instance with its methods on the prototype: ts-jest's import * copies only own properties and would lose
+// query, esbuild keeps the prototype. Marked as ES module, it is used as it is
+jest.mock('jsonpath', () => Object.assign(jest.requireActual('jsonpath/jsonpath.js'), { __esModule: true }))
 jest.mock('../src/main', () => ({
     ObsidianApp: { vault: { getConfig: jest.fn() } }
 }))
@@ -404,6 +408,48 @@ describe('renderTableColumns', () => {
             expect(openOrCreateIssueNote).not.toHaveBeenCalled()
             link.listeners.auxclick({ button: 1, preventDefault: jest.fn() })
             expect(openOrCreateIssueNote).toHaveBeenCalledWith('AAA-1', 'tab', 'Projects/overview.md')
+        })
+    })
+
+    describe('NOTES column with a front matter path', () => {
+        const issue = { id: '1', key: 'AAA-1', fields: {}, account: TestAccountOpen } as unknown as IJiraIssue
+        const notesColumn = (extra: string): ISearchColumn[] => [{ type: ESearchColumnsTypes.NOTES, compact: false, extra }]
+
+        const texts = (row: any, tagName: string) => row.cells[0].children.filter((el: any) => el.tagName === tagName).map((el: any) => el.text)
+
+        beforeEach(() => {
+            jest.spyOn(RC, 'getNotes').mockReturnValue([{ name: 'AAA-1 Note.md', path: 'AAA-1 Note.md' } as any])
+            jest.spyOn(RC, 'getFrontMatter').mockReturnValue({
+                status: 'done',
+                empty: null,
+                book: [{ title: 'Cheap', price: 10 }, { title: 'Expensive', price: 50 }],
+            })
+        })
+
+        test('shows the values the path selects, filters included', async () => {
+            const row = { cells: [] } as any
+            await renderTableColumn(notesColumn('book[?(@.price<30)].title'), issue, row)
+            expect(texts(row, 'a')).toEqual(['Cheap'])
+        })
+
+        test('a filter calling a function shows an error in its cell', async () => {
+            const row = { cells: [] } as any
+            await renderTableColumn(notesColumn('book[?(@.title.startsWith("C"))].title'), issue, row)
+            expect(texts(row, 'a')).toEqual([])
+            const error = row.cells[0].children.find((el: any) => el.tagName === 'span')
+            expect(error.text).toEqual('Invalid path')
+            expect(error.title).toContain('Unsafe expression')
+        })
+
+        test('an empty key and a note without front matter show nothing', async () => {
+            const row = { cells: [] } as any
+            await renderTableColumn(notesColumn('empty'), issue, row)
+            expect(row.cells[0].children).toEqual([])
+
+            jest.spyOn(RC, 'getFrontMatter').mockReturnValue(undefined)
+            const rowWithout = { cells: [] } as any
+            await renderTableColumn(notesColumn('status'), issue, rowWithout)
+            expect(rowWithout.cells[0].children).toEqual([])
         })
     })
 
