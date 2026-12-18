@@ -26,3 +26,5 @@ export const normalizePath = (path: string) => {
     const normalized = path.replace(/[\\/]+/g, '/').replace(/^\/|\/$/g, '')
     return normalized === '' ? '/' : normalized
 }
+// Obsidian exports the moment it ships, the npm package in the tests
+export { default as moment } from 'moment'

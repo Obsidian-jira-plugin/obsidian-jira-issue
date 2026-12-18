@@ -1,5 +1,5 @@
-import moment from 'moment'
 import { App, Notice, PluginSettingTab, Setting, TextComponent, WorkspaceLeaf } from 'obsidian'
+import { moment } from './moment'
 import JiraClient from './client/jiraClient'
 import { COLOR_SCHEMA_DESCRIPTION, CREDENTIAL_STORAGE_TYPE_DESCRIPTION, EAuthenticationTypes, EColorSchema, ECredentialStorageType, ERenderStyle, RENDER_STYLE_DESCRIPTION, ESearchColumnsTypes, IJiraIssueAccountSettings, IJiraIssueSettings, SEARCH_COLUMNS_DESCRIPTION } from './interfaces/settingsInterfaces'
 import JiraIssuePlugin from './main'

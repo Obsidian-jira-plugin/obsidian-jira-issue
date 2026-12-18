@@ -1,4 +1,4 @@
-import moment from "moment"
+import { moment } from "./moment"
 import ms from "ms"
 import { SettingsData } from "./settings"
 
