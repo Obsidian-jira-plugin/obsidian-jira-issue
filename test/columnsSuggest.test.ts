@@ -56,3 +56,41 @@ describe('ColumnsSuggest', () => {
         ])
     })
 })
+
+describe('ColumnsSuggest.onTrigger', () => {
+    // Triggers on the last line, with the cursor at its end
+    function triggerAtEnd(lines: string[]) {
+        const editor = { getLine: (i: number) => lines[i] } as any
+        const line = lines.length - 1
+        return new ColumnsSuggest(null).onTrigger({ line, ch: lines[line].length }, editor, null)
+    }
+
+    test('inside an open jira-search block', () => {
+        expect(triggerAtEnd(['```jira-search', 'query: key = A-1', 'columns: KEY, SUM'])).toEqual({
+            start: { line: 2, ch: 13 },
+            end: { line: 2, ch: 17 },
+            query: ' SUM',
+        })
+    })
+
+    test('indented fence', () => {
+        expect(triggerAtEnd(['  ```jira-search', '  columns: KEY'])).not.toBeNull()
+    })
+
+    test('after a closed jira-search block', () => {
+        expect(triggerAtEnd(['```jira-search', 'query: key = A-1', 'columns: KEY, SUMMARY', '```', '', 'columns:'])).toBeNull()
+    })
+
+    test('inside a jira-search block that follows a closed one', () => {
+        expect(triggerAtEnd(['```jira-search', 'columns: KEY', '```', '```jira-search', 'columns: KEY'])).not.toBeNull()
+    })
+
+    test('inside another block after a closed jira-search block', () => {
+        expect(triggerAtEnd(['```jira-search', 'columns: KEY', '```', '```jira-count', 'columns: KEY'])).toBeNull()
+        expect(triggerAtEnd(['```jira-search', 'columns: KEY', '```', '```', 'columns: KEY'])).toBeNull()
+    })
+
+    test('without any block', () => {
+        expect(triggerAtEnd(['columns: KEY'])).toBeNull()
+    })
+})
