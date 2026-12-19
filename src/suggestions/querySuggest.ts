@@ -1,5 +1,5 @@
 import { App, Editor, EditorPosition, EditorSuggest, EditorSuggestContext, EditorSuggestTriggerInfo, TFile } from "obsidian"
-import { isInsideJiraSearchFence } from "./columnsSuggest"
+import { isInsideJiraSearchFence } from "./fence"
 
 interface SuggestionEntry {
     name: string

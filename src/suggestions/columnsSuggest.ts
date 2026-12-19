@@ -1,6 +1,7 @@
 import { App, Editor, EditorPosition, EditorSuggest, EditorSuggestContext, EditorSuggestTriggerInfo, TFile } from "obsidian"
 import { COMPACT_SYMBOL, ESearchColumnsTypes } from "../interfaces/settingsInterfaces"
 import { SettingsData } from "../settings"
+import { isInsideJiraSearchFence } from "./fence"
 
 interface SuggestionEntry {
     name: string
@@ -32,17 +33,6 @@ function getFieldNames(id: string): string[] {
         }
     }
     return [...names]
-}
-
-// The nearest fence line above decides: a closing fence or another block means outside
-export function isInsideJiraSearchFence(editor: Editor, line: number): boolean {
-    for (let i = line - 1; i >= 0; i--) {
-        const fence = editor.getLine(i).match(/^\s*```\s*(\S*)/)
-        if (fence) {
-            return fence[1] === 'jira-search'
-        }
-    }
-    return false
 }
 
 export class ColumnsSuggest extends EditorSuggest<SuggestionEntry> {
