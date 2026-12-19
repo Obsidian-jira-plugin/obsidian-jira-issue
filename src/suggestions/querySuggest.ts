@@ -1,4 +1,5 @@
 import { App, Editor, EditorPosition, EditorSuggest, EditorSuggestContext, EditorSuggestTriggerInfo, TFile } from "obsidian"
+import { isInsideJiraSearchFence } from "./columnsSuggest"
 
 interface SuggestionEntry {
     name: string
@@ -23,15 +24,7 @@ export class QuerySuggest extends EditorSuggest<SuggestionEntry> {
             return null
         }
         // check cursor inside jira-search fence
-        let jiraSearchFenceStartFound = false
-        for (let i = cursor.line - 1; i >= 0; i--) {
-            const line = editor.getLine(i)
-            if (line.match(/^\s*```\s*jira-search/)) {
-                jiraSearchFenceStartFound = true
-                break
-            }
-        }
-        if (!jiraSearchFenceStartFound) {
+        if (!isInsideJiraSearchFence(editor, cursor.line)) {
             return null
         }
 
