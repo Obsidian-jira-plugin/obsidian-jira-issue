@@ -620,11 +620,10 @@ describe('JiraClient', () => {
             const fields = { status: 200, headers: defaultHeaders, json: [{ id: 'customfield_10010', custom: true, name: 'Team', schema: { customId: 10010 } }] } as any
             const retryInterval = 60 * 1000
             const originalAccounts = SettingsData.accounts
-            let consoleError: jest.SpyInstance
             let now: number
 
             beforeEach(() => {
-                consoleError = jest.spyOn(console, 'error').mockImplementation(() => null)
+                jest.spyOn(console, 'error').mockImplementation(() => null)
                 now = 1000000
                 jest.spyOn(Date, 'now').mockImplementation(() => now)
             })
@@ -1068,6 +1067,20 @@ describe('JiraClient', () => {
             await JiraClient.updateCustomFieldsCache()
             expect(TestAccountOpen.cache.customFieldsDuplicateIds).toEqual({})
         })
+    test('getIssueWorklogs reads every page of worklogs', async () => {
+        const worklogs = (count: number) => Array.from({ length: count }, (_, i) => ({ id: String(i) }))
+        requestUrlMock
+            .mockReturnValueOnce({ status: 200, headers: defaultHeaders, json: { startAt: 0, total: 3, worklogs: worklogs(2) } } as any)
+            .mockReturnValueOnce({ status: 200, headers: defaultHeaders, json: { startAt: 2, total: 3, worklogs: worklogs(1) } } as any)
+
+        const result = await JiraClient.getIssueWorklogs('AAA-1', { account: TestAccountOpen })
+
+        expect(result).toHaveLength(3)
+        const urls = requestUrlMock.mock.calls.map(call => new URL((call[0] as obsidian.RequestUrlParam).url))
+        expect(urls.map(url => url.pathname.endsWith('/issue/AAA-1/worklog'))).toEqual([true, true])
+        expect(urls.map(url => url.searchParams.get('startAt'))).toEqual(['0', '2'])
+    })
+
     test.todo('getLoggedUser')
     test.todo('getDevStatus')
 

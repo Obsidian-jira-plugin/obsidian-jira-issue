@@ -73,6 +73,8 @@ export interface IJiraIssue {
         lastViewed: string
         worklog: {
             worklogs: IJiraWorklog[]
+            // In search results, Jira lists only the first worklogs of an issue (20)
+            total?: number
         }
         parent?: {
             id?: string

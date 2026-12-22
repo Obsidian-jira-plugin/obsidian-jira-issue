@@ -2,6 +2,7 @@ import { isoDay, moment } from "../moment"
 import ms from "ms"
 import { IMultiSeries, ISeries } from "../interfaces/issueInterfaces"
 import API from "./api"
+import { periodDay, worklogAuthor, worklogDay } from "./apiMacro"
 
 const CHART_WIDTH = '800px'
 
@@ -16,8 +17,9 @@ interface IChartSeries {
     data: number[]
 }
 
-const MS_IN_A_DAY = ms('1d')
 const MS_IN_A_HOUR = ms('1h')
+// The work time of a logged day ("1d") in Jira, unless the Jira is set up otherwise
+const DEFAULT_HOURS_PER_DAY = 8
 
 
 function createChart(type: string, labels: string[], series: IChartSeries[]) {
@@ -34,23 +36,23 @@ ${series.map(s => {
 }
 
 
-export async function getWorklogPerDay(projectKeyOrId: string, startDate: string, endDate: string = 'now()') {
+export async function getWorklogPerDay(projectKeyOrId: string, startDate: string, endDate = 'now()') {
     const worklogs = await API.macro.getWorkLogByDates(projectKeyOrId, startDate, endDate)
+    const lastDay = periodDay(endDate)
     const labels = []
     const emptySeries: ISeries = {}
-    const intervalStart = moment(startDate)
-    const intervalEnd = moment(endDate)
-    for (const i = intervalStart.clone(); i < intervalEnd; i.add(1, 'd')) {
-        labels.push(isoDay(i))
-        emptySeries[isoDay(i)] = 0
+    // Both days included, as in the search
+    for (const day = moment(periodDay(startDate)); isoDay(day) <= lastDay; day.add(1, 'd')) {
+        labels.push(isoDay(day))
+        emptySeries[isoDay(day)] = 0
     }
     const usersSeries: IMultiSeries = {}
     for (const worklog of worklogs) {
-        const author = worklog.author.name
+        const author = worklogAuthor(worklog)
         if (!usersSeries[author]) {
             usersSeries[author] = Object.assign({}, emptySeries)
         }
-        const worklogStart = isoDay(worklog.started)
+        const worklogStart = worklogDay(worklog)
         if (worklogStart in usersSeries[author]) {
             usersSeries[author][worklogStart] += worklog.timeSpentSeconds
         }
@@ -66,12 +68,16 @@ export async function getWorklogPerDay(projectKeyOrId: string, startDate: string
         }))
 }
 
-export async function getWorklogPerUser(projectKeyOrId: string, startDate: string, endDate: string = 'now()', options: { format?: EChartFormat, capacity?: ISeries } = {}) {
+export async function getWorklogPerUser(projectKeyOrId: string, startDate: string, endDate = 'now()', options: { format?: EChartFormat, capacity?: ISeries, hoursPerDay?: number } = {}) {
     const opt = {
         format: options.format || EChartFormat.PERCENTAGE,
         capacity: options.capacity || null,
+        hoursPerDay: options.hoursPerDay || DEFAULT_HOURS_PER_DAY,
     }
-    const series = await API.macro.getWorkLogSeriesByUser(projectKeyOrId, startDate, endDate)
+    // Days are days of work, as a day logged in Jira
+    const msInADay = opt.hoursPerDay * MS_IN_A_HOUR
+    // A copy, as the values are converted in place
+    const series = { ...await API.macro.getWorkLogSeriesByUser(projectKeyOrId, startDate, endDate) }
     switch (opt.format) {
         case EChartFormat.HOURS:
             for (const a in series) {
@@ -80,20 +86,21 @@ export async function getWorklogPerUser(projectKeyOrId: string, startDate: strin
             break
         case EChartFormat.DAYS:
             for (const a in series) {
-                series[a] = series[a] / MS_IN_A_DAY
+                series[a] = series[a] / msInADay
             }
             break
         case EChartFormat.PERCENTAGE: {
-            const days = moment.duration(moment(endDate).diff(startDate)).asDays()
+            // Both days included
+            const days = moment(periodDay(endDate)).diff(moment(periodDay(startDate)), 'days') + 1
             for (const author in series) {
                 if (opt.capacity) {
                     if (author in opt.capacity) {
-                        series[author] = series[author] / opt.capacity[author] / MS_IN_A_DAY * 100
+                        series[author] = series[author] / opt.capacity[author] / msInADay * 100
                     } else {
                         delete series[author]
                     }
                 } else {
-                    series[author] = series[author] / days / MS_IN_A_DAY * 100
+                    series[author] = series[author] / days / msInADay * 100
                 }
             }
             break

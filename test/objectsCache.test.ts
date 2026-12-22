@@ -1,5 +1,6 @@
 jest.mock('../src/settings', () => { return { SettingsData: { cacheTime: '15m' } } })
 
+import moment from 'moment'
 import ObjectsCache from '../src/objectsCache'
 import { SettingsData } from '../src/settings'
 
@@ -68,7 +69,7 @@ describe('ObjectsCache', () => {
     test('Item getTime', () => {
         expect(ObjectsCache.getTime(kKey1)).toBeNull()
         ObjectsCache.add(kKey1, kVal1)
-        expect(ObjectsCache.getTime(kKey1)).toEqual(require('moment')(kFakeDateNow.getTime()).format('llll'))
+        expect(ObjectsCache.getTime(kKey1)).toEqual(moment(kFakeDateNow.getTime()).format('llll'))
     })
 
     test('Item get item after expiration', () => {

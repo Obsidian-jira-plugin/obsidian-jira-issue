@@ -1,7 +1,7 @@
 import ms from 'ms'
 import { Platform, requestUrl, RequestUrlParam, RequestUrlResponse } from 'obsidian'
 import { AVATAR_RESOLUTION, EAuthenticationTypes, IJiraIssueAccountSettings } from '../interfaces/settingsInterfaces'
-import { ESprintState, IJiraAutocompleteField, IJiraBoard, IJiraDevStatus, IJiraField, IJiraFieldSchema, IJiraIssue, IJiraSearchResults, IJiraSprint, IJiraStatus, IJiraUser } from '../interfaces/issueInterfaces'
+import { ESprintState, IJiraAutocompleteField, IJiraBoard, IJiraDevStatus, IJiraField, IJiraFieldSchema, IJiraIssue, IJiraSearchResults, IJiraSprint, IJiraStatus, IJiraUser, IJiraWorklog } from '../interfaces/issueInterfaces'
 import { DEFAULT_ACCOUNT, DEFAULT_SETTINGS, SettingsData } from "../settings"
 import { getIssueTypeIconUrl, getPriorityIconUrl } from '../rendering/jiraIcons'
 import LastGoodCache, { CustomFieldName } from '../lastGoodCache'
@@ -891,6 +891,26 @@ export default {
             return sprints.values
         }
         return []
+    },
+
+    // All worklogs of an issue, page by page
+    async getIssueWorklogs(issueKey: string, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraWorklog[]> {
+        const worklogs: IJiraWorklog[] = []
+        for (;;) {
+            const page = await sendRequest(
+                {
+                    method: 'GET',
+                    path: `/issue/${issueKey}/worklog`,
+                    account: options.account || null,
+                    queryParameters: new URLSearchParams({ startAt: worklogs.length.toString() }),
+                }
+            ) as { worklogs?: IJiraWorklog[], total?: number }
+            const pageWorklogs = page.worklogs || []
+            worklogs.push(...pageWorklogs)
+            if (pageWorklogs.length === 0 || worklogs.length >= (page.total ?? 0)) {
+                return worklogs
+            }
+        }
     },
 
     async getSprint(sprintId: number, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraSprint> {

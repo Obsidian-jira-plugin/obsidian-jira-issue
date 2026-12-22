@@ -66,13 +66,13 @@ const originalCreateSpan = (global as any).createSpan
 const originalCreateEl = (global as any).createEl
 
 beforeAll(() => {
-    ;(global as any).createDiv = (options: any) => createFakeElement(options)
+    (global as any).createDiv = (options: any) => createFakeElement(options)
     ;(global as any).createSpan = (options: any) => createFakeElement(options)
     ;(global as any).createEl = (_tag: string, options: any) => createFakeElement(options)
 })
 
 afterAll(() => {
-    ;(global as any).createDiv = originalCreateDiv
+    (global as any).createDiv = originalCreateDiv
     ;(global as any).createSpan = originalCreateSpan
     ;(global as any).createEl = originalCreateEl
 })

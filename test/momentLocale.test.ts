@@ -39,7 +39,7 @@ describe('dates with the language of Obsidian', () => {
         await getWorkLogByDates('AAA', '2026-12-01', '2026-12-18')
 
         expect((API.base.getSearchResults as jest.Mock).mock.calls[0][0])
-            .toEqual('project = "AAA" AND worklogDate > 2026-12-01 AND worklogDate < 2026-12-18')
+            .toEqual('project = "AAA" AND worklogDate >= 2026-12-01 AND worklogDate <= 2026-12-18')
     })
 
     test('the days of the worklog chart keep their digits in any language', async () => {
@@ -50,8 +50,8 @@ describe('dates with the language of Obsidian', () => {
 
         const chart = await getWorklogPerDay('AAA', '2026-12-01', '2026-12-03')
 
-        expect(chart).toContain('labels: [2026-12-01,2026-12-02]')
-        expect(chart).toContain('data: [0,3600]')
+        expect(chart).toContain('labels: [2026-12-01,2026-12-02,2026-12-03]')
+        expect(chart).toContain('data: [0,3600,0]')
     })
 
     test('table dates use the names of the language', () => {
