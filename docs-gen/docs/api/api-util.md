@@ -3,12 +3,12 @@ sidebar_position: 6
 ---
 # API Util
 
-## clearCache
+## clearCache {#clearCache}
 - `$ji.util.clearCache()`
 
 Clear cache related to Jira requests. The cache retention time can be configured in the [plugin settings](/docs/configuration/advanced#cache-time).
 
-## parseSearchView
+## parseSearchView {#parseSearchView}
 - `$ji.util.parseSearchView(text: string)`
 
 Parse the content of a `jira-search` block the same way the plugin does, so other plugins can accept the same syntax. Throws an `Error` with the message the block itself would show, such as `Invalid key: querry` or `Invalid limit: abc`.

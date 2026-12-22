@@ -3,7 +3,7 @@ sidebar_position: 6
 ---
 # API Account
 
-## getAccountByAlias
+## getAccountByAlias {#getAccountByAlias}
 - `$ji.account.getAccountByAlias(alias: string)`
 
 | Parameter | Required | Type | Default value | Description |
@@ -12,7 +12,7 @@ sidebar_position: 6
 
 Return value type: [`IJiraIssueAccountSettings`](https://github.com/marc0l92/obsidian-jira-issue/blob/master/src/interfaces/settingsInterfaces.ts#L47-L68)
 
-## getAccountByHost
+## getAccountByHost {#getAccountByHost}
 - `$ji.account.getAccountByHost(host: string)`
 
 | Parameter | Required | Type | Default value | Description |
