@@ -189,7 +189,7 @@ account: ${TestAccountOpen.alias}`)
             })
             test('Custom columns are not rejected while the field names are unknown', () => {
                 // e.g. after an offline start: the block must render to show the saved results
-                ;(JiraClient.customFieldNamesKnown as jest.Mock).mockReturnValueOnce(false)
+                (JiraClient.customFieldNamesKnown as jest.Mock).mockReturnValueOnce(false)
                 const sv = SearchView.fromString(`query: ${kQuery}
     columns: KEY, $${kInvalidCustomColumn}`)
                 expect(sv.columns[1]).toEqual({ type: ESearchColumnsTypes.CUSTOM_FIELD, compact: false, extra: kInvalidCustomColumn })

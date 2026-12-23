@@ -43,6 +43,10 @@ jobs:
         id: install
         run: |
           pnpm install --frozen-lockfile
+      - name: Lint
+        id: lint
+        run: |
+          pnpm run lint
       - name: Test
         id: test
         run: |

@@ -71,7 +71,7 @@ The responses are cached in order to reduce the network load.
 This category contains functions to generate charts using the community plugin [Obsidian-Charts](https://github.com/phibr0/obsidian-charts).
 
 - [`$ji.chart.getWorklogPerDay(projectKeyOrId: string, startDate: string, endDate: string = 'now()')`](/docs/api/api-chart#getWorklogPerDay)
-- [`$ji.chart.getWorklogPerUser(projectKeyOrId: string, startDate: string, endDate: string = 'now()', options: { format?: EChartFormat, capacity?: ISeries } = {})`](/docs/api/api-chart#getWorklogPerUser)
+- [`$ji.chart.getWorklogPerUser(projectKeyOrId: string, startDate: string, endDate: string = 'now()', options: { format?: EChartFormat, capacity?: ISeries, hoursPerDay?: number } = {})`](/docs/api/api-chart#getWorklogPerUser)
 
 ### API Category - [Account](/docs/api/api-account)
 
