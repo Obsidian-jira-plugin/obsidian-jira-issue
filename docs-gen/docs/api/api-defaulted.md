@@ -9,12 +9,12 @@ The difference with the [Base](/docs/api/api-base) section is the format of the 
 
 The responses are cached in order to reduce the network load. You can clean the cache using [dedicated api](/docs/api/api-util#clearCache) or the [command](/docs/components/commands#clear-cache).
 
-## getIssue
+## getIssue {#getIssue}
 - `$ji.defaulted.getIssue(issueKey: string, options: { fields?: string[], account?: IJiraIssueAccountSettings } = {})`
 
 Read [$ji.base.getIssue](/docs/api/api-base#getIssue)
 
-## getSearchResults
+## getSearchResults {#getSearchResults}
 - `$ji.defaulted.getSearchResults(query: string, options: { limit?: number, offset?: number, fields?: string[], account?: IJiraIssueAccountSettings } = {})`
 
 Read [$ji.base.getSearchResults](/docs/api/api-base#getSearchResults)

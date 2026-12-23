@@ -1,8 +1,9 @@
 // @ts-check
 // Note: type annotations allow type checking and IDEs autocompletion
 
-const lightCodeTheme = require('prism-react-renderer/themes/github')
-const darkCodeTheme = require('prism-react-renderer/themes/dracula')
+const { themes } = require('prism-react-renderer')
+const lightCodeTheme = themes.github
+const darkCodeTheme = themes.dracula
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -12,7 +13,11 @@ const config = {
   trailingSlash: false,
   baseUrl: '/obsidian-jira-issue/',
   onBrokenLinks: 'throw',
-  onBrokenMarkdownLinks: 'warn',
+  markdown: {
+    hooks: {
+      onBrokenMarkdownLinks: 'warn',
+    },
+  },
   // favicon: 'img/favicon.ico',
 
   // GitHub pages deployment config.
@@ -36,6 +41,8 @@ const config = {
         docs: {
           sidebarPath: require.resolve('./sidebars.js'),
         },
+        // The docs have no blog
+        blog: false,
         theme: {
           customCss: require.resolve('./src/css/custom.css'),
         },
@@ -128,6 +135,7 @@ const config = {
         require.resolve("@easyops-cn/docusaurus-search-local"),
         {
           hashed: true,
+          indexBlog: false,
         },
       ],
     ],
