@@ -50,7 +50,7 @@ describe('dates with the language of Obsidian', () => {
 
         const chart = await getWorklogPerDay('AAA', '2026-12-01', '2026-12-03')
 
-        expect(chart).toContain('labels: [2026-12-01,2026-12-02,2026-12-03]')
+        expect(chart).toContain('labels: ["2026-12-01","2026-12-02","2026-12-03"]')
         expect(chart).toContain('data: [0,3600,0]')
     })
 

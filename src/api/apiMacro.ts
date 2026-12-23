@@ -11,7 +11,8 @@ const MAX_SEARCHED_ISSUES = 10000
 // A day of a period, e.g. 2026-12-18: a date, or now() for today. Other JQL functions can't be
 // used, as the worklogs of the period are picked here and only Jira could compute them
 export function periodDay(date: string): string {
-    if (typeof date === 'string' && /^\d/.test(date)) {
+    // Not a valid date, e.g. 18/12/2026, would be sent as "Invalid date"
+    if (typeof date === 'string' && /^\d/.test(date) && moment(date).isValid()) {
         return isoDay(date)
     }
     if (typeof date === 'string' && /^now\(\)$/i.test(date.trim())) {

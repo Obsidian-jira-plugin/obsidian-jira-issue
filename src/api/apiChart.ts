@@ -22,14 +22,15 @@ const MS_IN_A_HOUR = ms('1h')
 const DEFAULT_HOURS_PER_DAY = 8
 
 
+// Labels and titles are quoted, as JSON is valid YAML: a name like "Doe, Jane" would be two labels otherwise
 function createChart(type: string, labels: string[], series: IChartSeries[]) {
     return `\`\`\`chart
 type: ${type}
 width: ${CHART_WIDTH}
-labels: [${labels}]
+labels: ${JSON.stringify(labels)}
 series:
 ${series.map(s => {
-        return `  - title: ${s.title}
+        return `  - title: ${JSON.stringify(s.title)}
     data: [${s.data}]`
     }).join('\n')}
 \`\`\``

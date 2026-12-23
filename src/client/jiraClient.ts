@@ -698,6 +698,16 @@ export default {
             searchResults = await search(searchParameters2025(query, fields, maxResults, searchResults.nextPageToken), account)
             searchResults.startAt = opt.offset
         }
+        // With the 2025 API, a page can be empty and still have a token. Ending there would lose
+        // the issues after it, so the token is followed, as while skipping
+        let emptyResultPages = 0
+        while (!searchResults.issues?.length && !searchResults.isLast && searchResults.nextPageToken) {
+            emptyResultPages++
+            if (emptyResultPages >= MAX_EMPTY_PAGES_2025) {
+                throw new Error(`Jira returned ${emptyResultPages} empty pages in a row`)
+            }
+            searchResults = { ...await search(searchParameters2025(query, fields, maxResults, searchResults.nextPageToken), account), startAt: searchResults.startAt }
+        }
         // A last page can come without issues
         searchResults.issues = searchResults.issues || []
         for (const issue of searchResults.issues) {

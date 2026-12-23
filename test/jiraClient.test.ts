@@ -330,6 +330,42 @@ describe('JiraClient', () => {
                 expect(requestUrlMock).toHaveBeenCalledTimes(10)
             })
 
+            test('follows the token after an empty page of results, as issues can come after it', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page(keys('SKIP', 20), 'token-1'))
+                    .mockReturnValueOnce(page([], 'token-2'))
+                    .mockReturnValueOnce(page(keys('PAGE', 2)))
+
+                const results = await JiraClient.getSearchResults('project = TEST', { offset: 20, limit: 5, fields: ['summary'], account: account2025 })
+
+                expect(results.issues.map(issue => issue.key)).toEqual(keys('PAGE', 2))
+                expect(results.startAt).toEqual(20)
+                expect(calledParams(2).get('nextPageToken')).toEqual('token-2')
+                expect(calledParams(2).get('fields')).toEqual('summary')
+                expect(calledParams(2).get('maxResults')).toEqual('5')
+            })
+
+            test('follows the token after an empty first page too', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page([], 'token-1'))
+                    .mockReturnValueOnce(page(keys('PAGE', 2)))
+
+                const results = await JiraClient.getSearchResults('project = TEST', { limit: 5, account: account2025 })
+
+                expect(results.issues.map(issue => issue.key)).toEqual(keys('PAGE', 2))
+                expect(calledParams(1).get('nextPageToken')).toEqual('token-1')
+            })
+
+            test('stops with an error after 10 empty pages of results in a row', async () => {
+                for (let i = 0; i < 10; i++) {
+                    requestUrlMock.mockReturnValueOnce(page([], `token-${i}`))
+                }
+
+                await expect(JiraClient.getSearchResults('project = TEST', { limit: 5, account: account2025 }))
+                    .rejects.toThrow('Jira returned 10 empty pages in a row')
+                expect(requestUrlMock).toHaveBeenCalledTimes(10)
+            })
+
             test('rounds an offset down to a whole number', async () => {
                 requestUrlMock
                     .mockReturnValueOnce(page(keys('SKIP', 2), 'token-1'))

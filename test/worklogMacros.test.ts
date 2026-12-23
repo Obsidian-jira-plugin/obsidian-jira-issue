@@ -43,6 +43,11 @@ describe('worklog macros', () => {
             expect(searchMock).not.toHaveBeenCalled()
         })
 
+        test.each(['18/12/2026', '2026-13-45'])('refuses %p, which is not a valid date', async (date) => {
+            await expect(getWorkLogByDates('AAA', date)).rejects.toThrow(`A period needs dates or now(), not "${date}"`)
+            expect(searchMock).not.toHaveBeenCalled()
+        })
+
         test('a sprint without dates (a future one) tells so', async () => {
             await expect(getWorkLogBySprint('AAA', { startDate: undefined, endDate: undefined } as any)).rejects.toThrow('A period needs dates or now(), not no date')
         })
@@ -129,8 +134,23 @@ describe('worklog macros', () => {
 
             const chart = await getWorklogPerDay('AAA', '2026-12-16')
 
-            expect(chart).toContain('labels: [2026-12-16,2026-12-17,2026-12-18]')
+            expect(chart).toContain('labels: ["2026-12-16","2026-12-17","2026-12-18"]')
             expect(chart).toContain('data: [0,3600,0]')
+        })
+
+        test('quotes the names, so a comma in a name gives no extra label', async () => {
+            (API.macro.getWorkLogSeriesByUser as jest.Mock).mockResolvedValue({ 'Doe, Jane': 3600 * 1000, 'Bob': 2 * 3600 * 1000 })
+
+            const chart = await getWorklogPerUser('AAA', '2026-12-01', '2026-12-18', { format: 'Hours' as any })
+
+            expect(chart).toContain('labels: ["Doe, Jane","Bob"]')
+            expect(chart).toContain('data: [1,2]')
+        })
+
+        test('quotes the names in the titles of the series', async () => {
+            worklogsByDatesMock.mockResolvedValue([worklog('2026-12-17T10:00:00', 3600, { displayName: 'Doe: Jane' })])
+
+            expect(await getWorklogPerDay('AAA', '2026-12-16')).toContain('  - title: "Doe: Jane"')
         })
 
         test('days are days of work, 8 hours unless told otherwise', async () => {
