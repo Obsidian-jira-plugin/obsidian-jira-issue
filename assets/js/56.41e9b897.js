@@ -1,0 +1,1 @@
+(Array.isArray(globalThis.webpackChunkobsidian_jira_issue)?globalThis.webpackChunkobsidian_jira_issue:globalThis.webpackChunkobsidian_jira_issue=[]).push([[56],{9056(){}}]);

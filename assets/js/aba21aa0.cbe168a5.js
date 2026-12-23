@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkobsidian_jira_issue)?globalThis.webpackChunkobsidian_jira_issue:globalThis.webpackChunkobsidian_jira_issue=[]).push([[742],{7093(s){s.exports=JSON.parse('{"name":"docusaurus-plugin-content-docs","id":"default"}')}}]);
