@@ -1,6 +1,9 @@
 import colorsys from "colorsys"
-import { IJiraIssueAccountSettings, JIRA_KEY_REGEX } from "./interfaces/settingsInterfaces"
+import { IJiraIssueAccountSettings } from "./interfaces/settingsInterfaces"
 import { SettingsData } from "./settings"
+
+// JIRA_KEY_REGEX in lowercase too: Jira resolves /browse/abc-123
+const JIRA_KEY_REGEX_ANY_CASE = '[A-Za-z][A-Za-z0-9_]*-[0-9]+'
 
 export function getAccountByAlias(alias: string): IJiraIssueAccountSettings {
     if (alias) {
@@ -31,15 +34,14 @@ function escapeRegexp(str: string): string {
     return str.replace(/[|\\{}()[\]^$+*?.]/g, '\\$&').replace(/\//g, '\\/')
 }
 
-// Matches <host>/browse/<key> and, since Jira Cloud links issues that way too, <host>/jira/browse/<key>.
+// Matches <host>/browse/<key> and, since Jira Cloud links issues that way too, <host>/jira/browse/<key>,
+// including a query string or fragment (e.g. ?atlOrigin=...) without trailing punctuation, and lowercase keys.
+// Longer hosts come first, so with the accounts https://a.org and https://a.org/jira, a link to
+// https://a.org/jira/browse/<key> belongs to the second one.
 // Groups: 1 = host, 2 = issue key
 export function issueUrlRegexp(hosts: string[]): string {
-    return `(${hosts.map(escapeRegexp).join('|')})(?:\\/jira)?\\/browse\\/(${JIRA_KEY_REGEX})`
-}
-
-export function getIssueKeyFromUrl(url: string, host: string): string | null {
-    const match = url.match(new RegExp(`^${issueUrlRegexp([host])}`))
-    return match ? match[2] : null
+    const hostsLongestFirst = [...hosts].sort((a, b) => b.length - a.length).map(escapeRegexp)
+    return `(${hostsLongestFirst.join('|')})(?:\\/jira)?\\/browse\\/(${JIRA_KEY_REGEX_ANY_CASE})(?![A-Za-z0-9_])(?:[?#][^\\s)\\]>]*[^\\s)\\]>.,;:!?])?`
 }
 
 function randomBetween(min: number, max: number) {

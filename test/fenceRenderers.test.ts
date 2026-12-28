@@ -25,6 +25,7 @@ import JiraClient from '../src/client/jiraClient'
 import LastGoodCache from '../src/lastGoodCache'
 import ObjectsCache from '../src/objectsCache'
 import { CountFenceRenderer } from '../src/rendering/countFenceRenderer'
+import { getIssueKey } from '../src/rendering/issueFenceRenderer'
 import RC from '../src/rendering/renderingCommon'
 import { SearchFenceRenderer } from '../src/rendering/searchFenceRenderer'
 import { TestAccountOpen } from './testData'
@@ -338,6 +339,25 @@ describe('SearchFenceRenderer', () => {
         expect(RC.renderSearchError).not.toHaveBeenCalled()
         expect(JiraClient.customFieldsLoaded).not.toHaveBeenCalled()
         expect(LastGoodCache.rememberSearch).toHaveBeenCalledWith(savedKey, expect.anything(), expect.anything(), 0)
+    })
+})
+
+describe('jira-issue lines', () => {
+    test.each([
+        ['a key', 'AAA-123'],
+        ['an issue url', 'https://my.jira-server.com/browse/AAA-123'],
+        ['a Jira Cloud url', 'https://xxx.atlassian.net/jira/browse/AAA-123'],
+        ['an issue url with a query string', 'https://xxx.atlassian.net/jira/browse/AAA-123?atlOrigin=abc'],
+        ['an issue url with a fragment', 'https://xxx.atlassian.net/browse/AAA-123#comment-1  '],
+    ])('reads the key from %s', (_name, line) => {
+        expect(getIssueKey(line)).toEqual('AAA-123')
+    })
+
+    test.each([
+        ['a comment', '# AAA-123'],
+        ['a sub page of the issue', 'https://xxx.atlassian.net/browse/AAA-123/worklog'],
+    ])('ignores %s', (_name, line) => {
+        expect(getIssueKey(line)).toBeNull()
     })
 })
 

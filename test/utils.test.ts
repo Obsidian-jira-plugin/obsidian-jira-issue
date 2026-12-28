@@ -3,7 +3,7 @@ jest.mock('../src/settings', () => {
 })
 
 import { SettingsData } from '../src/settings'
-import { getAccountByAlias, getAccountByHost, getIssueKeyFromUrl, issueUrlRegexp } from '../src/utils'
+import { getAccountByAlias, getAccountByHost, issueUrlRegexp } from '../src/utils'
 import { TestAccountBasic, TestAccountOpen } from './testData'
 
 const kAccountNotFound = 'NotExistingAlias'
@@ -38,40 +38,60 @@ describe('Utils', () => {
     describe('issue urls', () => {
         const host = 'https://test-company.atlassian.net'
 
+        // How the reading view uses it: the whole href must be an issue url
+        function matchUrl(url: string, hosts: string[] = [host]): string[] | null {
+            const match = url.match(new RegExp(`^${issueUrlRegexp(hosts)}$`))
+            return match ? [match[1], match[2]] : null
+        }
+
         test.each([
             ['classic', `${host}/browse/AAA-123`],
             ['Jira Cloud', `${host}/jira/browse/AAA-123`],
             ['with a query string', `${host}/jira/browse/AAA-123?atlOrigin=abc`],
-        ])('getIssueKeyFromUrl reads the key of a %s url', (_name, url) => {
-            expect(getIssueKeyFromUrl(url, host)).toEqual('AAA-123')
+            ['with a fragment', `${host}/browse/AAA-123#comment-1`],
+        ])('reads the host and key of a %s url', (_name, url) => {
+            expect(matchUrl(url)).toEqual([host, 'AAA-123'])
+        })
+
+        test('reads a lowercase key', () => {
+            expect(matchUrl(`${host}/browse/abc-123`)).toEqual([host, 'abc-123'])
         })
 
         test.each([
             ['another host', 'https://other.atlassian.net/browse/AAA-123'],
             ['another path', `${host}/projects/browse/AAA-123`],
             ['no issue key', `${host}/jira/browse/`],
-        ])('getIssueKeyFromUrl returns null for %s', (_name, url) => {
-            expect(getIssueKeyFromUrl(url, host)).toBeNull()
+            ['characters after the key', `${host}/browse/AAA-123abc`],
+            ['a sub page of the issue', `${host}/browse/AAA-123/worklog`],
+        ])('does not match %s', (_name, url) => {
+            expect(matchUrl(url)).toBeNull()
         })
 
-        test('getIssueKeyFromUrl works with a host that has a path', () => {
-            expect(getIssueKeyFromUrl('https://issues.apache.org/jira/browse/AMQCPP-711', 'https://issues.apache.org/jira')).toEqual('AMQCPP-711')
+        test('works with a host that has a path', () => {
+            const apache = 'https://issues.apache.org/jira'
+            expect(matchUrl(`${apache}/browse/AMQCPP-711`, [apache])).toEqual([apache, 'AMQCPP-711'])
         })
 
-        test('issueUrlRegexp finds both url forms in a text, for every host', () => {
+        test('prefers the longer host when two accounts share a domain', () => {
+            const hosts = ['https://issues.apache.org', 'https://issues.apache.org/jira']
+            expect(matchUrl('https://issues.apache.org/jira/browse/AMQCPP-711', hosts)).toEqual(['https://issues.apache.org/jira', 'AMQCPP-711'])
+            expect(matchUrl('https://issues.apache.org/browse/AMQCPP-711', hosts)).toEqual(['https://issues.apache.org', 'AMQCPP-711'])
+        })
+
+        test('escapes the host', () => {
+            expect(matchUrl('https://aXb/browse/AAA-1', ['https://a.b'])).toBeNull()
+        })
+
+        // How Live Preview uses it: urls inside the text of a note
+        test('finds both url forms in a text, for every host, including the query string', () => {
             const regexp = new RegExp(issueUrlRegexp([host, 'https://jira.my-company.com']), 'g')
-            const text = `See ${host}/browse/AAA-1 and ${host}/jira/browse/AAA-2 and https://jira.my-company.com/browse/BBB-3`
-            const matches = [...text.matchAll(regexp)].map(match => [match[1], match[2]])
-            expect(matches).toEqual([
-                [host, 'AAA-1'],
-                [host, 'AAA-2'],
-                ['https://jira.my-company.com', 'BBB-3'],
+            const text = `See ${host}/browse/AAA-1 and ${host}/jira/browse/AAA-2?atlOrigin=abc, or [this](https://jira.my-company.com/browse/BBB-3). Is it ${host}/browse/AAA-4?`
+            expect([...text.matchAll(regexp)].map(match => match[0])).toEqual([
+                `${host}/browse/AAA-1`,
+                `${host}/jira/browse/AAA-2?atlOrigin=abc`,
+                'https://jira.my-company.com/browse/BBB-3',
+                `${host}/browse/AAA-4`,
             ])
-        })
-
-        test('issueUrlRegexp escapes the host', () => {
-            const regexp = new RegExp(issueUrlRegexp(['https://a.b']))
-            expect(regexp.test('https://aXb/browse/AAA-1')).toBe(false)
         })
     })
     describe('colors', () => {
