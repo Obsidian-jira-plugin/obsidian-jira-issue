@@ -7,7 +7,7 @@ import LastGoodCache from "../lastGoodCache"
 import ObjectsCache from "../objectsCache"
 import { SettingsData } from "../settings"
 import RC from "./renderingCommon"
-import { getAccountByHost, getIssueCacheKey } from "../utils"
+import { getAccountByHost, getIssueCacheKey, issueUrlRegexp } from "../utils"
 import { COMPACT_SYMBOL, ERenderStyle, JIRA_KEY_REGEX } from "../interfaces/settingsInterfaces"
 
 export const refreshInlineIssuesEffect = StateEffect.define<void>()
@@ -18,10 +18,6 @@ function getRenderStyleClass(): string {
 
 export interface IMatchDecoratorRef {
     ref: MatchDecorator
-}
-
-function escapeRegexp(str: string): string {
-    return str.replace(/[|\\{}()[\]^$+*?.]/g, '\\$&').replace(/\//g, '\\/')
 }
 
 const isEditorInLivePreviewMode = (view: EditorView) => view.state.field(editorLivePreviewField)
@@ -115,10 +111,9 @@ function buildMatchDecorators() {
     }
 
     if (SettingsData.inlineIssueUrlToTag) {
-        const urls: string[] = []
-        SettingsData.accounts.forEach(account => urls.push(escapeRegexp(account.host)))
+        const hosts = SettingsData.accounts.map(account => account.host)
         jiraUrlMatchDecorator.ref = new MatchDecorator({
-            regexp: new RegExp(`(${COMPACT_SYMBOL}?)(${urls.join('|')})/browse/(${JIRA_KEY_REGEX})`, 'g'),
+            regexp: new RegExp(`(${COMPACT_SYMBOL}?)${issueUrlRegexp(hosts)}`, 'g'),
             decoration: (match: RegExpExecArray, view: EditorView, pos: number) => {
                 const compact = !!match[1]
                 const host = match[2]

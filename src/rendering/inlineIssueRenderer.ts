@@ -5,7 +5,7 @@ import { COMPACT_SYMBOL, ERenderStyle, JIRA_KEY_REGEX } from "../interfaces/sett
 import LastGoodCache from "../lastGoodCache"
 import ObjectsCache from "../objectsCache"
 import { SettingsData } from "../settings"
-import { getAccountByHost, getIssueCacheKey } from "../utils"
+import { getAccountByHost, getIssueCacheKey, getIssueKeyFromUrl } from "../utils"
 import RC from "./renderingCommon"
 
 // TODO: support explicit account selection in inline issues
@@ -60,10 +60,11 @@ function convertInlineIssuesToTags(el: HTMLElement): void {
 function convertInlineIssuesUrlToTags(el: HTMLElement): void {
     if (SettingsData.inlineIssueUrlToTag) {
         for (const account of SettingsData.accounts) {
-            const issueUrlElements = el.querySelectorAll(`a.external-link[href^="${account.host}/browse/"]`)
+            const issueUrlElements = el.querySelectorAll(`a.external-link[href^="${account.host}/browse/"], a.external-link[href^="${account.host}/jira/browse/"]`)
             issueUrlElements.forEach((issueUrlElement: HTMLAnchorElement) => {
+                const issueKey = getIssueKeyFromUrl(issueUrlElement.href, account.host)
+                if (!issueKey) return
                 const compact = issueUrlElement.previousSibling && issueUrlElement.previousSibling.textContent.endsWith('-')
-                const issueKey = issueUrlElement.href.replace(`${account.host}/browse/`, '')
                 const container = createSpan({ cls: `ji-inline-issue jira-issue-container ${getRenderStyleClass()}`, attr: { 'data-issue-key': issueKey, 'data-host': account.host, 'data-compact': compact } })
                 container.appendChild(RC.renderLoadingItem(issueKey, true))
                 issueUrlElement.replaceWith(container)

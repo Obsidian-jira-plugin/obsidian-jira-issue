@@ -697,7 +697,7 @@ export class JiraIssueSettingTab extends PluginSettingTab {
 
         new Setting(containerEl)
             .setName('Issue url to tags')
-            .setDesc(`Convert links to issues to tags. Example: ${SettingsData.accounts[0].host}/browse/AAA-123`)
+            .setDesc(`Convert links to issues to tags. Examples: ${SettingsData.accounts[0].host}/browse/AAA-123, ${SettingsData.accounts[0].host}/jira/browse/AAA-123`)
             .addToggle(toggle => toggle
                 .setValue(SettingsData.inlineIssueUrlToTag)
                 .onChange(async value => {
