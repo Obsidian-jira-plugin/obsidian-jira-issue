@@ -103,3 +103,23 @@ Display an account-specific color strip on the left border of inline issues, mak
 ## Show Jira link
 
 When enabled, the result count text in the footer of `jira-search` tables becomes a direct clickable link to your Jira instance executing the exact JQL search query.
+
+## Status colors
+
+The color of a status tag comes from the status name for a few common statuses (e.g. `In Progress` is blue), otherwise from the status category Jira returns. Custom statuses of your workflow, like `In QA` or `Awaiting Validation`, often end up in the default color.
+
+With **Add status color** you choose the color of a status yourself: enter the status name and pick one of the colors grey, blue, green, yellow or red. Upper and lower case of the name you enter don't matter. If several entries match a status, the first one wins. These colors take precedence over the built-in ones and apply to inline issues, `jira-issue` blocks and the `STATUS` column of `jira-search` tables.
+
+### Any other color
+
+Every status tag carries the status name in a `data-status` attribute. With a [CSS snippet](https://help.obsidian.md/snippets) you can give a status any color. `!important` is needed because the render styles color statuses with more specific rules:
+
+```css
+.jira-issue-container .ji-tag[data-status="In QA"] {
+    background-color: #8e44ad !important;
+    border-color: #8e44ad !important;
+    color: #fff !important;
+}
+```
+
+The status name in the snippet has to match Jira exactly, including upper and lower case.

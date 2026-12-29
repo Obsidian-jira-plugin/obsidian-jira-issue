@@ -61,6 +61,32 @@ describe('renderTableColumns', () => {
         SettingsData.inlineIssuePrefix = originalPrefix
     })
 
+    // https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/issues/71
+    test.each([
+        ['full', false, 'In QA'],
+        ['compact', true, 'I'],
+    ])('colors the %s STATUS column with the status colors from the settings', async (_name, compact, text) => {
+        const originalStatusColors = SettingsData.statusColors
+        SettingsData.statusColors = [{ status: 'in qa', color: 'is-warning' }]
+        try {
+            const issue = {
+                id: '10007',
+                key: 'TASK-7',
+                fields: { status: { name: 'In QA', statusCategory: { colorName: 'blue-gray' } } },
+                account: TestAccountOpen,
+            } as any
+            const row = { cells: [] } as any
+            await renderTableColumn([{ type: ESearchColumnsTypes.STATUS, compact, extra: '' }], issue, row)
+
+            const tag = row.cells[0].children[0]
+            expect(tag.cls.split(' ')).toContain('is-warning')
+            expect(tag.cls.split(' ')).not.toContain('is-info')
+            expect(tag.textContent).toEqual(text)
+        } finally {
+            SettingsData.statusColors = originalStatusColors
+        }
+    })
+
     test('renders EPIC NAME custom field column as a link from issue.fields.parent', async () => {
         const columns: ISearchColumn[] = [
             { type: ESearchColumnsTypes.CUSTOM_FIELD, compact: false, extra: 'EPIC NAME' }

@@ -1,7 +1,7 @@
 import { App, Notice, PluginSettingTab, Setting, TextComponent, WorkspaceLeaf } from 'obsidian'
 import { moment } from './moment'
 import JiraClient from './client/jiraClient'
-import { COLOR_SCHEMA_DESCRIPTION, CREDENTIAL_STORAGE_TYPE_DESCRIPTION, EAuthenticationTypes, EColorSchema, ECredentialStorageType, ERenderStyle, RENDER_STYLE_DESCRIPTION, ESearchColumnsTypes, IJiraIssueAccountSettings, IJiraIssueSettings, SEARCH_COLUMNS_DESCRIPTION } from './interfaces/settingsInterfaces'
+import { COLOR_SCHEMA_DESCRIPTION, CREDENTIAL_STORAGE_TYPE_DESCRIPTION, EAuthenticationTypes, EColorSchema, ECredentialStorageType, ERenderStyle, RENDER_STYLE_DESCRIPTION, ESearchColumnsTypes, IJiraIssueAccountSettings, IJiraIssueSettings, IStatusColor, SEARCH_COLUMNS_DESCRIPTION, STATUS_COLOR_DESCRIPTION } from './interfaces/settingsInterfaces'
 import JiraIssuePlugin from './main'
 import { getRandomHexColor } from './utils'
 import { isSecretStorageAvailable, loadAccountSecrets, saveAccountSecrets, deleteAccountSecrets } from './secretStorage'
@@ -58,6 +58,7 @@ export const DEFAULT_SETTINGS: IJiraIssueSettings = {
         { type: ESearchColumnsTypes.PRIORITY, compact: true },
         { type: ESearchColumnsTypes.STATUS, compact: false },
     ],
+    statusColors: [],
     logRequestsResponses: false,
     logImagesFetch: false,
 }
@@ -99,6 +100,16 @@ function normalizePositiveNumber(value: number, defaultValue: number): number {
     return Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : defaultValue
 }
 
+// A new array, so entries added later don't end up in DEFAULT_SETTINGS. Entries with an unknown color are dropped
+function normalizeStatusColors(value: unknown): IStatusColor[] {
+    if (!Array.isArray(value)) {
+        return []
+    }
+    return value
+        .filter(entry => entry && typeof entry.status === 'string' && Object.prototype.hasOwnProperty.call(STATUS_COLOR_DESCRIPTION, entry.color))
+        .map(entry => ({ status: entry.status, color: entry.color }))
+}
+
 // Strips plaintext password/bareToken from the given accounts (in place) and reports whether
 // any were actually present, so callers can warn the user that pending credentials weren't saved.
 function stripPlaintextSecrets(accounts: IJiraIssueAccountSettings[]): boolean {
@@ -128,6 +139,7 @@ export class JiraIssueSettingTab extends PluginSettingTab {
         SettingsData.animateOverflowingText = SettingsData.animateOverflowingText === true
         SettingsData.issueSummaryMaxWidthRem = normalizePositiveNumber(SettingsData.issueSummaryMaxWidthRem, DEFAULT_SETTINGS.issueSummaryMaxWidthRem)
         SettingsData.issueStatusMaxWidthRem = normalizePositiveNumber(SettingsData.issueStatusMaxWidthRem, DEFAULT_SETTINGS.issueStatusMaxWidthRem)
+        SettingsData.statusColors = normalizeStatusColors(SettingsData.statusColors)
 
         // Ensure default credentialStorageType if not present
         if (!storedData.credentialStorageType) {
@@ -808,6 +820,49 @@ export class JiraIssueSettingTab extends PluginSettingTab {
                     SettingsData.showJiraLink = value
                     await this.saveSettings({ isVisualOnly: true })
                 }))
+
+        new Setting(containerEl)
+            .setName('Status colors')
+            .setDesc('Colors of statuses, e.g. the custom statuses of your workflow. They take precedence over the built-in colors. Upper and lower case don\'t matter.')
+            .addButton(button => button
+                .setButtonText('Add status color')
+                .onClick(async () => {
+                    SettingsData.statusColors.push({ status: '', color: 'is-info' })
+                    await this.saveSettings({ isVisualOnly: true })
+                    // Force refresh
+                    this.display()
+                }))
+        SettingsData.statusColors.forEach(statusColor => {
+            const setting = new Setting(containerEl)
+                .addText(text => text
+                    .setPlaceholder('Status, e.g. In QA')
+                    .setValue(statusColor.status)
+                    .onChange(async value => {
+                        statusColor.status = value
+                        await this.saveSettings({ isVisualOnly: true })
+                    }).inputEl.addClass('flex-grow-1')
+                )
+                .addDropdown(dropdown => dropdown
+                    .addOptions(STATUS_COLOR_DESCRIPTION)
+                    .setValue(statusColor.color)
+                    .onChange(async value => {
+                        statusColor.color = value
+                        await this.saveSettings({ isVisualOnly: true })
+                    }))
+                .addExtraButton(button => button
+                    .setIcon('trash')
+                    .setTooltip('Delete')
+                    .onClick(async () => {
+                        // By the entry, not its index: a second click before the list is rebuilt would delete the next entry
+                        const index = SettingsData.statusColors.indexOf(statusColor)
+                        if (index < 0) return
+                        SettingsData.statusColors.splice(index, 1)
+                        await this.saveSettings({ isVisualOnly: true })
+                        // Force refresh
+                        this.display()
+                    }))
+            setting.infoEl.remove()
+        })
     }
 
     displaySearchColumnsSettings(isSearchColumnsDetailsOpen: boolean) {

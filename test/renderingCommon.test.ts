@@ -17,7 +17,7 @@ jest.mock('../src/lastGoodCache', () => {
 
 import { SettingsData } from '../src/settings'
 import LastGoodCache from '../src/lastGoodCache'
-import RC, { JIRA_DEFAULT_ISSUE_ICON, JIRA_DEFAULT_PRIORITY_ICON, JIRA_ISSUE_TYPE_ICON_MAP, JIRA_PRIORITY_ICON_MAP } from '../src/rendering/renderingCommon'
+import RC, { getStatusColor, JIRA_DEFAULT_ISSUE_ICON, JIRA_DEFAULT_PRIORITY_ICON, JIRA_ISSUE_TYPE_ICON_MAP, JIRA_PRIORITY_ICON_MAP } from '../src/rendering/renderingCommon'
 import { EColorSchema } from '../src/interfaces/settingsInterfaces'
 import * as main from '../src/main'
 import { TestAccountOpen } from './testData'
@@ -261,6 +261,52 @@ describe('RenderingCommon', () => {
 
             expect(RC.issueUrl(account, 'AAA-123')).toBe('https://jira.mycompany.com/browse/AAA-123')
             expect(RC.searchUrl(account, 'project = TEST')).toBe('https://jira.mycompany.com/issues/?jql=project%20=%20TEST')
+        })
+    })
+
+    // https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/issues/71
+    describe('getStatusColor', () => {
+        const originalStatusColors = SettingsData.statusColors
+        afterEach(() => {
+            SettingsData.statusColors = originalStatusColors
+        })
+
+        test('uses the built-in color of the status name, then the color of the status category', () => {
+            expect(getStatusColor({ name: 'In Progress', statusCategory: { colorName: 'green' } })).toBe('is-info')
+            expect(getStatusColor({ name: 'Awaiting Validation', statusCategory: { colorName: 'yellow' } })).toBe('is-warning')
+            expect(getStatusColor({ name: 'Awaiting Validation', statusCategory: { colorName: 'unknown' } })).toBe('is-light')
+            expect(getStatusColor({ name: 'Awaiting Validation' })).toBe('is-light')
+        })
+
+        test('the colors from the settings come first, without regard to upper and lower case', () => {
+            SettingsData.statusColors = [
+                { status: ' in qa ', color: 'is-warning' },
+                { status: 'In Progress', color: 'is-danger' },
+            ]
+            expect(getStatusColor({ name: 'In QA', statusCategory: { colorName: 'blue-gray' } })).toBe('is-warning')
+            expect(getStatusColor({ name: 'In Progress', statusCategory: { colorName: 'blue-gray' } })).toBe('is-danger')
+            expect(getStatusColor({ name: 'Done', statusCategory: { colorName: 'green' } })).toBe('is-success')
+        })
+
+        test('an entry without a status name matches no status', () => {
+            SettingsData.statusColors = [{ status: '', color: 'is-danger' }]
+            expect(getStatusColor({ name: '', statusCategory: { colorName: 'green' } })).toBe('is-success')
+        })
+
+        test('renderIssue colors the status tag with it', () => {
+            SettingsData.statusColors = [{ status: 'In QA', color: 'is-warning' }]
+            const issue = {
+                key: 'AAA-123',
+                account: TestAccountOpen,
+                fields: {
+                    issuetype: { iconUrl: null, name: 'Task' },
+                    summary: 'Summary',
+                    status: { name: 'In QA', statusCategory: { colorName: 'blue-gray' } },
+                },
+            } as any
+            const status = (RC.renderIssue(issue) as any as FakeElement).children.find(child => child.className.includes('issue-status'))
+            expect(status.className.split(' ')).toContain('is-warning')
+            expect(status.className.split(' ')).not.toContain('is-info')
         })
     })
 
