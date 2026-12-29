@@ -35,11 +35,13 @@ This settings allows you to enable the conversion of Jira issue URL to tags. The
 
 ```
 <host>/browse/<issue-key>
+<host>/jira/browse/<issue-key>
 ```
 
-Example:
+Examples:
 ```
 https://my-project.jira.com/browse/ABCD-1234
+https://my-project.atlassian.net/jira/browse/ABCD-1234
 ```
 
 ## Inline issue prefix

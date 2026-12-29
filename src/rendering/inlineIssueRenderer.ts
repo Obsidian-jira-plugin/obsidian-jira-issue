@@ -5,7 +5,7 @@ import { COMPACT_SYMBOL, ERenderStyle, JIRA_KEY_REGEX } from "../interfaces/sett
 import LastGoodCache from "../lastGoodCache"
 import ObjectsCache from "../objectsCache"
 import { SettingsData } from "../settings"
-import { getAccountByHost, getIssueCacheKey } from "../utils"
+import { getAccountByHost, getIssueCacheKey, issueUrlRegexp } from "../utils"
 import RC from "./renderingCommon"
 
 // TODO: support explicit account selection in inline issues
@@ -59,16 +59,17 @@ function convertInlineIssuesToTags(el: HTMLElement): void {
 
 function convertInlineIssuesUrlToTags(el: HTMLElement): void {
     if (SettingsData.inlineIssueUrlToTag) {
-        for (const account of SettingsData.accounts) {
-            const issueUrlElements = el.querySelectorAll(`a.external-link[href^="${account.host}/browse/"]`)
-            issueUrlElements.forEach((issueUrlElement: HTMLAnchorElement) => {
-                const compact = issueUrlElement.previousSibling && issueUrlElement.previousSibling.textContent.endsWith('-')
-                const issueKey = issueUrlElement.href.replace(`${account.host}/browse/`, '')
-                const container = createSpan({ cls: `ji-inline-issue jira-issue-container ${getRenderStyleClass()}`, attr: { 'data-issue-key': issueKey, 'data-host': account.host, 'data-compact': compact } })
-                container.appendChild(RC.renderLoadingItem(issueKey, true))
-                issueUrlElement.replaceWith(container)
-            })
-        }
+        const pattern = new RegExp(`^${issueUrlRegexp(SettingsData.accounts.map(account => account.host))}$`)
+        el.querySelectorAll('a.external-link').forEach((issueUrlElement: HTMLAnchorElement) => {
+            // The href as written in the note: the href property is normalized by the browser and may no longer start with the host
+            const match = (issueUrlElement.getAttribute('href') ?? '').match(pattern)
+            if (!match) return
+            const [, host, issueKey] = match
+            const compact = issueUrlElement.previousSibling && issueUrlElement.previousSibling.textContent.endsWith('-')
+            const container = createSpan({ cls: `ji-inline-issue jira-issue-container ${getRenderStyleClass()}`, attr: { 'data-issue-key': issueKey, 'data-host': host, 'data-compact': compact } })
+            container.appendChild(RC.renderLoadingItem(issueKey, true))
+            issueUrlElement.replaceWith(container)
+        })
     }
 }
 
