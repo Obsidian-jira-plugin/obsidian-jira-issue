@@ -21,7 +21,9 @@ This plugin allows you to track the progress of [Atlassian Jira](https://www.atl
 - Maximum widths are configurable from `Settings > Jira Issue > Rendering` and default to `20rem` for summaries and `2rem` for statuses.
 - Overflow animation is disabled by default. It can be enabled from `Settings > Jira Issue > Rendering`, only runs when text actually overflows, and respects the operating system's reduced-motion preference.
 
-<a href='https://ko-fi.com/marc0l92' target='_blank'><img height='35' style='border:0px;height:46px;' src='https://az743702.vo.msecnd.net/cdn/kofi3.png' border='0' alt='Buy Me a Coffee'></a>
+If you enjoy the plugin, you can buy the current maintainers a coffee:
+
+<a href='https://ko-fi.com/tkorner' target='_blank'><img height='30' src='https://ko-fi.com/img/githubbutton_sm.svg' alt='Support Thomas on Ko-fi'></a>
 
 ![issues](./assets/issues.png)
 

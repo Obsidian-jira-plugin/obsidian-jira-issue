@@ -377,11 +377,11 @@ export class JiraIssueSettingTab extends PluginSettingTab {
         }))
         description.appendText(', and maybe ')
         description.appendChild(createEl('a', {
-            text: 'buying Marc a coffee',
-            href: 'https://ko-fi.com/marc0l92',
+            text: 'buying the maintainers a coffee',
+            href: 'https://ko-fi.com/tkorner',
         }))
         description.appendText(' ☕.')
-        const buyMeACoffee = containerEl.createEl('a', { href: 'https://ko-fi.com/marc0l92' })
+        const buyMeACoffee = containerEl.createEl('a', { href: 'https://ko-fi.com/tkorner' })
         buyMeACoffee.appendChild(createEl('img', {
             attr: {
                 src: 'https://ko-fi.com/img/githubbutton_sm.svg',

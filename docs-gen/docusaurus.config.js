@@ -85,7 +85,7 @@ const config = {
             label: 'API',
           },
           {
-            href: 'https://ko-fi.com/marc0l92',
+            href: 'https://ko-fi.com/tkorner',
             label: 'Buy me a coffee',
             position: 'right',
           },
