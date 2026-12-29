@@ -49,6 +49,7 @@ describe('Utils', () => {
             ['Jira Cloud', `${host}/jira/browse/AAA-123`],
             ['with a query string', `${host}/jira/browse/AAA-123?atlOrigin=abc`],
             ['with a fragment', `${host}/browse/AAA-123#comment-1`],
+            ['with a trailing slash', `${host}/browse/AAA-123/`],
         ])('reads the host and key of a %s url', (_name, url) => {
             expect(matchUrl(url)).toEqual([host, 'AAA-123'])
         })
@@ -91,6 +92,25 @@ describe('Utils', () => {
                 `${host}/jira/browse/AAA-2?atlOrigin=abc`,
                 'https://jira.my-company.com/browse/BBB-3',
                 `${host}/browse/AAA-4`,
+            ])
+        })
+
+        test('agrees with the reading view on sub pages and trailing slashes', () => {
+            const regexp = new RegExp(issueUrlRegexp([host]), 'g')
+            const text = `A sub page ${host}/browse/AAA-1/worklog and a trailing slash ${host}/browse/AAA-2/ here`
+            expect([...text.matchAll(regexp)].map(match => match[0])).toEqual([
+                `${host}/browse/AAA-2/`,
+            ])
+        })
+
+        test.each([
+            ['bold', `**${host}/browse/AAA-1?a=b**`],
+            ['inline code', `\`${host}/browse/AAA-1?a=b\``],
+            ['a table cell', `|${host}/browse/AAA-1?a=b|`],
+        ])('stops the query string before the Markdown delimiter of %s', (_name, text) => {
+            const regexp = new RegExp(issueUrlRegexp([host]), 'g')
+            expect([...text.matchAll(regexp)].map(match => match[0])).toEqual([
+                `${host}/browse/AAA-1?a=b`,
             ])
         })
     })

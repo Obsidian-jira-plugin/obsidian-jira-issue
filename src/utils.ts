@@ -35,13 +35,15 @@ function escapeRegexp(str: string): string {
 }
 
 // Matches <host>/browse/<key> and, since Jira Cloud links issues that way too, <host>/jira/browse/<key>,
-// including a query string or fragment (e.g. ?atlOrigin=...) without trailing punctuation, and lowercase keys.
+// with lowercase keys, one trailing slash, and a query string or fragment (e.g. ?atlOrigin=...).
+// Sub pages (<key>/worklog) don't match. The query string stops before trailing punctuation and before
+// Markdown delimiters (**, `, |) that directly follow the url.
 // Longer hosts come first, so with the accounts https://a.org and https://a.org/jira, a link to
 // https://a.org/jira/browse/<key> belongs to the second one.
 // Groups: 1 = host, 2 = issue key
 export function issueUrlRegexp(hosts: string[]): string {
     const hostsLongestFirst = [...hosts].sort((a, b) => b.length - a.length).map(escapeRegexp)
-    return `(${hostsLongestFirst.join('|')})(?:\\/jira)?\\/browse\\/(${JIRA_KEY_REGEX_ANY_CASE})(?![A-Za-z0-9_])(?:[?#][^\\s)\\]>]*[^\\s)\\]>.,;:!?])?`
+    return `(${hostsLongestFirst.join('|')})(?:\\/jira)?\\/browse\\/(${JIRA_KEY_REGEX_ANY_CASE})\\/?(?![A-Za-z0-9_/])(?:[?#][^\\s)\\]>*|\`]*[^\\s)\\]>*|\`.,;:!?])?`
 }
 
 function randomBetween(min: number, max: number) {
