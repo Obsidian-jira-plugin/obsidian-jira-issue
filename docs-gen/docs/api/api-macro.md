@@ -3,6 +3,8 @@ sidebar_position: 4
 ---
 # API Macro
 
+The worklog functions take a period: `startDate` and `endDate` are dates such as `2026-12-01`, or `now()` for today (the default end). Both days are included. Other JQL functions such as `startOfWeek()` can't be used, as the worklogs of the period are picked by the plugin: compute the date in your script instead, e.g. with `moment().startOf('week').format('YYYY-MM-DD')`. The functions read all matching issues and all their worklogs, not only the first page. Time is summed exactly as logged (`timeSpentSeconds`). People are grouped by user name on Jira Server / Data Center and by display name on Jira Cloud, so two Cloud users with the same name count as one.
+
 ## getActiveSprint {#getActiveSprint}
 - `$ji.macro.getActiveSprint(projectKeyOrId: string)`
 

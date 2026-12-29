@@ -1,4 +1,4 @@
-import { ESprintState, IJiraBoard, IJiraDevStatus, IJiraIssue, IJiraSearchResults, IJiraSprint, IJiraUser } from "../interfaces/issueInterfaces"
+import { ESprintState, IJiraBoard, IJiraDevStatus, IJiraIssue, IJiraSearchResults, IJiraSprint, IJiraUser, IJiraWorklog } from "../interfaces/issueInterfaces"
 import { IJiraIssueAccountSettings } from "../interfaces/settingsInterfaces"
 import ObjectsCache from "../objectsCache"
 import JiraClient from "../client/jiraClient"
@@ -45,6 +45,11 @@ export async function getDevStatus(this: void, issueId: string, options: { accou
 
 export async function getBoards(this: void, projectKeyOrId: string, options: { limit?: number, offset?: number, account?: IJiraIssueAccountSettings } = {}): Promise<IJiraBoard[]> {
     return cacheWrapper(JiraClient.getBoards)(projectKeyOrId, options)
+}
+
+// For the worklog macros, not part of $ji.base
+export async function getIssueWorklogs(this: void, issueKey: string, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraWorklog[]> {
+    return cacheWrapper(JiraClient.getIssueWorklogs)(issueKey, options)
 }
 
 export async function getSprint(this: void, sprintId: number, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraSprint> {

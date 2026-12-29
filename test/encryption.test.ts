@@ -1,7 +1,7 @@
+import { webcrypto } from 'crypto'
 import { decryptSecret, encryptSecret } from '../src/crypto/encryption'
 
 if (typeof globalThis.crypto === 'undefined' || !globalThis.crypto.subtle) {
-    const { webcrypto } = require('crypto')
     // @ts-ignore
     globalThis.crypto = webcrypto
 }

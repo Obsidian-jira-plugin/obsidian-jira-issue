@@ -1,7 +1,7 @@
 import ms from 'ms'
 import { Platform, requestUrl, RequestUrlParam, RequestUrlResponse } from 'obsidian'
 import { AVATAR_RESOLUTION, EAuthenticationTypes, IJiraIssueAccountSettings } from '../interfaces/settingsInterfaces'
-import { ESprintState, IJiraAutocompleteField, IJiraBoard, IJiraDevStatus, IJiraField, IJiraFieldSchema, IJiraIssue, IJiraSearchResults, IJiraSprint, IJiraStatus, IJiraUser } from '../interfaces/issueInterfaces'
+import { ESprintState, IJiraAutocompleteField, IJiraBoard, IJiraDevStatus, IJiraField, IJiraFieldSchema, IJiraIssue, IJiraSearchResults, IJiraSprint, IJiraStatus, IJiraUser, IJiraWorklog } from '../interfaces/issueInterfaces'
 import { DEFAULT_ACCOUNT, DEFAULT_SETTINGS, SettingsData } from "../settings"
 import { getIssueTypeIconUrl, getPriorityIconUrl } from '../rendering/jiraIcons'
 import LastGoodCache, { CustomFieldName } from '../lastGoodCache'
@@ -698,6 +698,16 @@ export default {
             searchResults = await search(searchParameters2025(query, fields, maxResults, searchResults.nextPageToken), account)
             searchResults.startAt = opt.offset
         }
+        // With the 2025 API, a page can be empty and still have a token. Ending there would lose
+        // the issues after it, so the token is followed, as while skipping
+        let emptyResultPages = 0
+        while (!searchResults.issues?.length && !searchResults.isLast && searchResults.nextPageToken) {
+            emptyResultPages++
+            if (emptyResultPages >= MAX_EMPTY_PAGES_2025) {
+                throw new Error(`Jira returned ${emptyResultPages} empty pages in a row`)
+            }
+            searchResults = { ...await search(searchParameters2025(query, fields, maxResults, searchResults.nextPageToken), account), startAt: searchResults.startAt }
+        }
         // A last page can come without issues
         searchResults.issues = searchResults.issues || []
         for (const issue of searchResults.issues) {
@@ -891,6 +901,26 @@ export default {
             return sprints.values
         }
         return []
+    },
+
+    // All worklogs of an issue, page by page
+    async getIssueWorklogs(issueKey: string, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraWorklog[]> {
+        const worklogs: IJiraWorklog[] = []
+        for (;;) {
+            const page = await sendRequest(
+                {
+                    method: 'GET',
+                    path: `/issue/${issueKey}/worklog`,
+                    account: options.account || null,
+                    queryParameters: new URLSearchParams({ startAt: worklogs.length.toString() }),
+                }
+            ) as { worklogs?: IJiraWorklog[], total?: number }
+            const pageWorklogs = page.worklogs || []
+            worklogs.push(...pageWorklogs)
+            if (pageWorklogs.length === 0 || worklogs.length >= (page.total ?? 0)) {
+                return worklogs
+            }
+        }
     },
 
     async getSprint(sprintId: number, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraSprint> {

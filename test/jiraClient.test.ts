@@ -330,6 +330,42 @@ describe('JiraClient', () => {
                 expect(requestUrlMock).toHaveBeenCalledTimes(10)
             })
 
+            test('follows the token after an empty page of results, as issues can come after it', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page(keys('SKIP', 20), 'token-1'))
+                    .mockReturnValueOnce(page([], 'token-2'))
+                    .mockReturnValueOnce(page(keys('PAGE', 2)))
+
+                const results = await JiraClient.getSearchResults('project = TEST', { offset: 20, limit: 5, fields: ['summary'], account: account2025 })
+
+                expect(results.issues.map(issue => issue.key)).toEqual(keys('PAGE', 2))
+                expect(results.startAt).toEqual(20)
+                expect(calledParams(2).get('nextPageToken')).toEqual('token-2')
+                expect(calledParams(2).get('fields')).toEqual('summary')
+                expect(calledParams(2).get('maxResults')).toEqual('5')
+            })
+
+            test('follows the token after an empty first page too', async () => {
+                requestUrlMock
+                    .mockReturnValueOnce(page([], 'token-1'))
+                    .mockReturnValueOnce(page(keys('PAGE', 2)))
+
+                const results = await JiraClient.getSearchResults('project = TEST', { limit: 5, account: account2025 })
+
+                expect(results.issues.map(issue => issue.key)).toEqual(keys('PAGE', 2))
+                expect(calledParams(1).get('nextPageToken')).toEqual('token-1')
+            })
+
+            test('stops with an error after 10 empty pages of results in a row', async () => {
+                for (let i = 0; i < 10; i++) {
+                    requestUrlMock.mockReturnValueOnce(page([], `token-${i}`))
+                }
+
+                await expect(JiraClient.getSearchResults('project = TEST', { limit: 5, account: account2025 }))
+                    .rejects.toThrow('Jira returned 10 empty pages in a row')
+                expect(requestUrlMock).toHaveBeenCalledTimes(10)
+            })
+
             test('rounds an offset down to a whole number', async () => {
                 requestUrlMock
                     .mockReturnValueOnce(page(keys('SKIP', 2), 'token-1'))
@@ -620,11 +656,10 @@ describe('JiraClient', () => {
             const fields = { status: 200, headers: defaultHeaders, json: [{ id: 'customfield_10010', custom: true, name: 'Team', schema: { customId: 10010 } }] } as any
             const retryInterval = 60 * 1000
             const originalAccounts = SettingsData.accounts
-            let consoleError: jest.SpyInstance
             let now: number
 
             beforeEach(() => {
-                consoleError = jest.spyOn(console, 'error').mockImplementation(() => null)
+                jest.spyOn(console, 'error').mockImplementation(() => null)
                 now = 1000000
                 jest.spyOn(Date, 'now').mockImplementation(() => now)
             })
@@ -1068,6 +1103,20 @@ describe('JiraClient', () => {
             await JiraClient.updateCustomFieldsCache()
             expect(TestAccountOpen.cache.customFieldsDuplicateIds).toEqual({})
         })
+    test('getIssueWorklogs reads every page of worklogs', async () => {
+        const worklogs = (count: number) => Array.from({ length: count }, (_, i) => ({ id: String(i) }))
+        requestUrlMock
+            .mockReturnValueOnce({ status: 200, headers: defaultHeaders, json: { startAt: 0, total: 3, worklogs: worklogs(2) } } as any)
+            .mockReturnValueOnce({ status: 200, headers: defaultHeaders, json: { startAt: 2, total: 3, worklogs: worklogs(1) } } as any)
+
+        const result = await JiraClient.getIssueWorklogs('AAA-1', { account: TestAccountOpen })
+
+        expect(result).toHaveLength(3)
+        const urls = requestUrlMock.mock.calls.map(call => new URL((call[0] as obsidian.RequestUrlParam).url))
+        expect(urls.map(url => url.pathname.endsWith('/issue/AAA-1/worklog'))).toEqual([true, true])
+        expect(urls.map(url => url.searchParams.get('startAt'))).toEqual(['0', '2'])
+    })
+
     test.todo('getLoggedUser')
     test.todo('getDevStatus')
 
