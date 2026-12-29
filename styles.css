@@ -453,6 +453,13 @@ th {
     border-radius: 8px;
 }
 
+.ji-funding-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
 .jira-issue-container .letter-height {
     height: auto;
     max-height: 1em;
