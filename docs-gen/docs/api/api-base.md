@@ -18,7 +18,7 @@ Retrieve all details related to an issue based on the key. Use the parameter `op
 | options.fields | False | `string[]` | Most of the fields | List of fields to retrieve |
 | options.account | False | `IJiraIssueAccountSettings` | Automatically detect | Jira account to use. Use the [util api](/docs/api/api-util) to retrieve an account object. |
 
-Return value type: [`Promise<IJiraIssue>`](https://github.com/marc0l92/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts#L3-L79)
+Return value type: [`Promise<IJiraIssue>`](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts)
 
 ## getSearchResults {#getSearchResults}
 - `$ji.base.getSearchResults(query: string, options: { limit?: number, offset?: number, fields?: string[], account?: IJiraIssueAccountSettings } = {})`
@@ -33,7 +33,7 @@ Execute a JQL query to get all the matching issues.
 | options.fields | False | `string[]` | Most of the fields | List of fields to retrieve |
 | options.account | False | `IJiraIssueAccountSettings` | Automatically detect | Jira account to use. Use the [util api](/docs/api/api-util) to retrieve an account object. |
 
-Return value type: [`Promise<IJiraSearchResults>`](https://github.com/marc0l92/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts#L107-L113)
+Return value type: [`Promise<IJiraSearchResults>`](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts)
 
 With **Use 2025 search api** enabled for the account, Jira doesn't return `total` in the search results. Use [getSearchCount](#getSearchCount) to get the number of matching issues. This API has no offset of its own, so `options.offset` is reached by skipping that many issues in pages that contain only the key, before the requested page is fetched. A large offset takes several light requests, about one per 5000 skipped issues.
 
@@ -66,7 +66,7 @@ To check your the list of Authorized Application go to [`Profile > Tools > View 
 | issueId | True | `string` | - | Issue ID. The id can be found using the [getIssue](/docs/api/api-base#getIssue) API. |
 | options.account | False | `IJiraIssueAccountSettings` | Automatically detect | Jira account to use. Use the [util api](/docs/api/api-util) to retrieve an account object. |
 
-Return value type: [`Promise<IJiraDevStatus>`](https://github.com/marc0l92/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts#L163-L202)
+Return value type: [`Promise<IJiraDevStatus>`](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts)
 
 ## getBoards {#getBoards}
 - `$ji.base.getBoards(projectKeyOrId: string, options: { limit?: number, offset?: number, account?: IJiraIssueAccountSettings } = {})`
@@ -79,7 +79,7 @@ Retrieve list of boards associated to a project.
 | options.limit | False | `number > 0` | Configured in Settings | Maximum number of boards to extract |
 | options.account | False | `IJiraIssueAccountSettings` | Automatically detect | Jira account to use. Use the [util api](/docs/api/api-util) to retrieve an account object. |
 
-Return value type: [`Promise<IJiraBoard[]>`](https://github.com/marc0l92/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts#L204-L208)
+Return value type: [`Promise<IJiraBoard[]>`](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts)
 
 ## getSprint {#getSprint}
 - `$ji.base.getSprint(sprintId: number, options: { account?: IJiraIssueAccountSettings } = {})`
@@ -91,7 +91,7 @@ Retrieve a sprint by its id.
 | sprintId | True | `number` | - | Sprint numeric id |
 | options.account | False | `IJiraIssueAccountSettings` | Automatically detect | Jira account to use. Use the [util api](/docs/api/api-util) to retrieve an account object. |
 
-Return value type: [`Promise<IJiraSprint>`](https://github.com/marc0l92/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts#L210-L220)
+Return value type: [`Promise<IJiraSprint>`](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts)
 
 ## getSprints {#getSprints}
 - `$ji.base.getSprints(boardId: number, options: { limit?: number, offset?: number, state?: ESprintState[], account?: IJiraIssueAccountSettings } = {})`
@@ -104,7 +104,7 @@ Retrieve list of sprints associated to a board.
 | options.limit | False | `number > 0` | Configured in Settings | Maximum number of sprints to extract |
 | options.account | False | `IJiraIssueAccountSettings` | Automatically detect | Jira account to use. Use the [util api](/docs/api/api-util) to retrieve an account object. |
 
-Return value type: [`Promise<IJiraSprint[]>`](https://github.com/marc0l92/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts#L210-L220)
+Return value type: [`Promise<IJiraSprint[]>`](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts)
 
 ## getLoggedUser {#getLoggedUser}
 - `$ji.base.getLoggedUser(account: IJiraIssueAccountSettings = null)`
@@ -115,4 +115,4 @@ Retrieve information related to the user associated to the credentials configure
 |-|-|-|-|-|
 | account | True | `IJiraIssueAccountSettings` | - | Jira account to use. Use the [util api](/docs/api/api-util) to retrieve an account object. |
 
-Return value type: [`Promise<IJiraUser>`](https://github.com/marc0l92/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts#L93-L105)
+Return value type: [`Promise<IJiraUser>`](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts)

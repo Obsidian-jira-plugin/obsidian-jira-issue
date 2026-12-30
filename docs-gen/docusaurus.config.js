@@ -85,9 +85,13 @@ const config = {
             label: 'API',
           },
           {
-            href: 'https://ko-fi.com/marc0l92',
-            label: 'Buy me a coffee',
+            type: 'dropdown',
+            label: 'Buy us a coffee',
             position: 'right',
+            items: [
+              { href: 'https://ko-fi.com/tkorner', label: 'Thomas on Ko-fi' },
+              { href: 'https://ko-fi.com/lilgallon', label: 'lilgallon on Ko-fi' },
+            ],
           },
           {
             href: 'https://github.com/Obsidian-jira-plugin/obsidian-jira-issue',

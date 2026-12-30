@@ -387,19 +387,18 @@ export class JiraIssueSettingTab extends PluginSettingTab {
             text: 'GitHub repository',
             href: 'https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/issues',
         }))
-        description.appendText(', and maybe ')
-        description.appendChild(createEl('a', {
-            text: 'buying Marc a coffee',
-            href: 'https://ko-fi.com/marc0l92',
-        }))
-        description.appendText(' ☕.')
-        const buyMeACoffee = containerEl.createEl('a', { href: 'https://ko-fi.com/marc0l92' })
-        buyMeACoffee.appendChild(createEl('img', {
-            attr: {
-                src: 'https://ko-fi.com/img/githubbutton_sm.svg',
-                height: '30',
-            }
-        }))
+        description.appendText(', and maybe buying the maintainers a coffee ☕:')
+        for (const [name, href] of [['Thomas', 'https://ko-fi.com/tkorner'], ['lilgallon', 'https://ko-fi.com/lilgallon']]) {
+            const row = containerEl.createDiv({ cls: 'ji-funding-row' })
+            row.createEl('a', { href }).createEl('img', {
+                attr: {
+                    src: 'https://ko-fi.com/img/githubbutton_sm.svg',
+                    alt: `Support ${name} on Ko-fi`,
+                    height: '30',
+                }
+            })
+            row.createSpan({ text: name })
+        }
     }
 
     displayAccountsSettings() {

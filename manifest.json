@@ -6,6 +6,9 @@
   "description": "Track the progress of Atlassian Jira issues from your notes.",
   "author": "Obsidian Jira Plugin Community (originally by marc0l92)",
   "authorUrl": "https://github.com/Obsidian-jira-plugin",
-  "fundingUrl": "https://ko-fi.com/marc0l92",
+  "fundingUrl": {
+    "Ko-fi (Thomas Korner)": "https://ko-fi.com/tkorner",
+    "Ko-fi (lilgallon)": "https://ko-fi.com/lilgallon"
+  },
   "isDesktopOnly": false
 }
