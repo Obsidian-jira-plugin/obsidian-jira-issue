@@ -40,6 +40,17 @@ export const JIRA_STATUS_COLOR_MAP_BY_NAME: Record<string, string> = {
     'Closed': 'is-success'
 }
 
+// The color of a status tag: the user's colors from the settings, then the built-in colors by name,
+// then the color of the status category Jira returns
+export function getStatusColor(status: { name: string, statusCategory?: { colorName?: string } }): string {
+    const name = (status.name || '').trim().toLowerCase()
+    const userColor = name && (SettingsData.statusColors || []).find(statusColor => statusColor.status.trim().toLowerCase() === name)
+    return (userColor && userColor.color) ||
+        JIRA_STATUS_COLOR_MAP_BY_NAME[status.name] ||
+        JIRA_STATUS_COLOR_MAP[status.statusCategory?.colorName] ||
+        'is-light'
+}
+
 export interface IStaleInfo {
     updateTime: number
     error: unknown
@@ -145,9 +156,7 @@ export default {
         if (!compact) {
             this.renderOverflowTag(tagsRow, `ji-tag ${this.getTheme()} issue-summary`, issue.fields.summary, issue.fields.summary, SettingsData.issueSummaryMaxWidthRem)
         }
-        const statusColor = JIRA_STATUS_COLOR_MAP_BY_NAME[issue.fields.status.name] ||
-            JIRA_STATUS_COLOR_MAP[issue.fields.status.statusCategory.colorName] ||
-            'is-light'
+        const statusColor = getStatusColor(issue.fields.status)
         const statusTitle = issue.fields.status.description
             ? `${issue.fields.status.name}: ${issue.fields.status.description}`
             : issue.fields.status.name

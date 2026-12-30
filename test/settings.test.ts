@@ -117,6 +117,7 @@ describe('Settings', () => {
             issueSummaryMaxWidthRem: DEFAULT_SETTINGS.issueSummaryMaxWidthRem,
             issueStatusMaxWidthRem: DEFAULT_SETTINGS.issueStatusMaxWidthRem,
             animateOverflowingText: false,
+            statusColors: [],
             accounts: [{
                 ...StoredSettings.accounts[0],
                 id: expect.any(String),
@@ -172,6 +173,40 @@ describe('Settings', () => {
         await settingTab.loadSettings()
 
         expect(SettingsData.animateOverflowingText).toBe(true)
+    })
+    // https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/issues/71
+    describe('status colors', () => {
+        test('loadSettings keeps valid status colors and drops the others', async () => {
+            pluginMock.loadData.mockReturnValueOnce({
+                ...deepCopy(StoredSettings),
+                statusColors: [
+                    { status: 'In QA', color: 'is-warning' },
+                    { status: 'Blocked', color: 'is-purple' },
+                    { status: 'Inherited', color: 'toString' },
+                    { color: 'is-info' },
+                    null,
+                    { status: '', color: 'is-success', extra: 'dropped' },
+                ],
+            })
+
+            await settingTab.loadSettings()
+
+            expect(SettingsData.statusColors).toEqual([
+                { status: 'In QA', color: 'is-warning' },
+                { status: '', color: 'is-success' },
+            ])
+        })
+        test('loadSettings without status colors', async () => {
+            pluginMock.loadData.mockReturnValueOnce({ ...deepCopy(StoredSettings), statusColors: 'invalid' })
+            await settingTab.loadSettings()
+            expect(SettingsData.statusColors).toEqual([])
+        })
+        test('status colors added later are not shared with the defaults', async () => {
+            pluginMock.loadData.mockReturnValueOnce({})
+            await settingTab.loadSettings()
+            SettingsData.statusColors.push({ status: 'In QA', color: 'is-warning' })
+            expect(DEFAULT_SETTINGS.statusColors).toEqual([])
+        })
     })
     test('saveSettings calls onChange listener with options', async () => {
         const listener = jest.fn()

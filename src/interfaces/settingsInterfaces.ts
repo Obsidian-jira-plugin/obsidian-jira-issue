@@ -37,6 +37,15 @@ export const COLOR_SCHEMA_DESCRIPTION = {
     [EColorSchema.DARK]: 'Dark',
 }
 
+// The colors of the status tags, as their CSS class
+export const STATUS_COLOR_DESCRIPTION: Record<string, string> = {
+    'is-dark': 'Grey',
+    'is-info': 'Blue',
+    'is-success': 'Green',
+    'is-warning': 'Yellow',
+    'is-danger': 'Red',
+}
+
 export const COMPACT_SYMBOL = '-'
 export const AVATAR_RESOLUTION = '16x16'
 export const COMMENT_REGEX = /^\s*#/
@@ -62,6 +71,7 @@ export interface IJiraIssueSettings {
     issueStatusMaxWidthRem: number
     animateOverflowingText: boolean
     searchColumns: ISearchColumn[]
+    statusColors: IStatusColor[]
     logRequestsResponses: boolean
     logImagesFetch: boolean
     showColorBand: boolean
@@ -194,4 +204,10 @@ export interface ISearchColumn {
     type: ESearchColumnsTypes
     compact: boolean
     extra?: string
+}
+
+// A color chosen by the user for a status, which takes precedence over the built-in colors
+export interface IStatusColor {
+    status: string
+    color: string
 }
