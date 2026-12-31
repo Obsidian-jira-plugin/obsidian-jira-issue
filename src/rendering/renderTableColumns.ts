@@ -9,6 +9,7 @@ import { AVATAR_RESOLUTION, ESearchColumnsTypes, IJiraIssueAccountSettings, ISea
 import { getIssue } from "../api/apiBase"
 import { SettingsData } from "../settings"
 import { issueNoteMatcher, openOrCreateIssueNote } from "./issueNote"
+import { toDisplayText } from "../utils"
 
 const DESCRIPTION_COMPACT_MAX_LENGTH = 20
 
@@ -472,7 +473,7 @@ function renderNoteFrontMatter(column: ISearchColumn, note: TFile, noteCell: HTM
     }
     // Empty keys of the front matter are null
     for (const value of values.filter(value => value !== null && value !== undefined)) {
-        const text = typeof value === 'string' ? value : JSON.stringify(value)
+        const text = toDisplayText(value)
         createEl('a', { text, title: note.path, href: note.path, cls: 'internal-link', parent: noteCell })
         createEl('br', { parent: noteCell })
     }
@@ -763,7 +764,7 @@ function formatCustomFieldValue(value: unknown): string {
         return value.map(formatCustomFieldValue).filter(text => text !== '').join(', ')
     }
     if (typeof value !== 'object') {
-        return typeof value === 'string' ? value : JSON.stringify(value)
+        return toDisplayText(value)
     }
     const v = value as Record<string, unknown>
     // SLA fields of Jira Service Management have a constant name, the useful part is the time

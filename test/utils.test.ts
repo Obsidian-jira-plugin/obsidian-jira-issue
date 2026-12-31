@@ -3,7 +3,7 @@ jest.mock('../src/settings', () => {
 })
 
 import { SettingsData } from '../src/settings'
-import { getAccountByAlias, getAccountByHost, issueUrlRegexp } from '../src/utils'
+import { getAccountByAlias, getAccountByHost, issueUrlRegexp, toDisplayText } from '../src/utils'
 import { TestAccountBasic, TestAccountOpen } from './testData'
 
 const kAccountNotFound = 'NotExistingAlias'
@@ -125,6 +125,25 @@ describe('Utils', () => {
             // expect(getRandomRGBColor()).toEqual({ r: 236, g: 9, b: 122 })
             // expect(getRandomRGBColor()).toEqual({ r: 220, g: 132, b: 183 })
             // expect(getRandomRGBColor()).toEqual({ r: 204, g: 96, b: 251 })
+        })
+    })
+
+    describe('toDisplayText', () => {
+        test('strings, numbers and booleans as they are', () => {
+            expect(toDisplayText('text')).toEqual('text')
+            expect(toDisplayText(42)).toEqual('42')
+            expect(toDisplayText(false)).toEqual('false')
+        })
+        test('objects and arrays as JSON', () => {
+            expect(toDisplayText({ key: 'AAA-1' })).toEqual('{"key":"AAA-1"}')
+            expect(toDisplayText(['a', 1])).toEqual('["a",1]')
+            expect(toDisplayText(null)).toEqual('null')
+        })
+        test('values without JSON', () => {
+            expect(toDisplayText(undefined)).toEqual('undefined')
+            const circular: Record<string, unknown> = {}
+            circular.self = circular
+            expect(toDisplayText(circular)).toEqual('[object Object]')
         })
     })
 })

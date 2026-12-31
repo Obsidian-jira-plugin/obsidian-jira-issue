@@ -328,13 +328,13 @@ function isObject(item: unknown): item is PlainObject {
     return !!item && typeof item === 'object' && !Array.isArray(item)
 }
 
-function mergeDeep(target: PlainObject, ...sources: PlainObject[]): PlainObject {
+function mergeDeep<T extends object>(target: T, ...sources: Partial<T>[]): T {
     if (!sources.length) return target
     const source = sources.shift()
 
     if (isObject(target) && isObject(source)) {
         for (const key in source) {
-            const value = source[key]
+            const value: unknown = source[key]
             if (isObject(value)) {
                 if (!target[key]) {
                     Object.assign(target, {
@@ -357,7 +357,7 @@ function mergeDeep(target: PlainObject, ...sources: PlainObject[]): PlainObject 
 
 export function toDefaultedIssue(originalIssue: IJiraIssue): IJiraIssue {
     if (originalIssue) {
-        return mergeDeep(buildEmptyIssue() as unknown as PlainObject, originalIssue as unknown as PlainObject) as unknown as IJiraIssue
+        return mergeDeep(buildEmptyIssue(), originalIssue)
     }
     return originalIssue
 }

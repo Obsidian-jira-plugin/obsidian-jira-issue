@@ -4,7 +4,7 @@ import { moment } from './moment'
 import JiraClient from './client/jiraClient'
 import { COLOR_SCHEMA_DESCRIPTION, CREDENTIAL_STORAGE_TYPE_DESCRIPTION, EAuthenticationTypes, EColorSchema, ECredentialStorageType, ERenderStyle, RENDER_STYLE_DESCRIPTION, ESearchColumnsTypes, IJiraIssueAccountSettings, IJiraIssueSettings, IStatusColor, SEARCH_COLUMNS_DESCRIPTION, STATUS_COLOR_DESCRIPTION } from './interfaces/settingsInterfaces'
 import JiraIssuePlugin from './main'
-import { getRandomHexColor } from './utils'
+import { deepCopy, getRandomHexColor } from './utils'
 import { isSecretStorageAvailable, loadAccountSecrets, saveAccountSecrets, deleteAccountSecrets } from './secretStorage'
 import { decryptSecret, encryptSecret } from './crypto/encryption'
 import { UnlockModal } from './modals/unlockModal'
@@ -92,10 +92,6 @@ export const DEFAULT_ACCOUNT: IJiraIssueAccountSettings = {
     },
 }
 
-function deepCopy<T>(obj: T): T {
-    return JSON.parse(JSON.stringify(obj)) as T
-}
-
 function normalizePositiveNumber(value: number, defaultValue: number): number {
     const parsedValue = Number(value)
     return Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : defaultValue
@@ -107,7 +103,7 @@ function normalizeStatusColors(value: unknown): IStatusColor[] {
         return []
     }
     return (value as Partial<IStatusColor>[])
-        .filter((entry): entry is IStatusColor => !!entry && typeof entry.status === 'string' && Object.keys(STATUS_COLOR_DESCRIPTION).includes(entry.color))
+        .filter((entry): entry is IStatusColor => !!entry && typeof entry.status === 'string' && Object.prototype.hasOwnProperty.call(STATUS_COLOR_DESCRIPTION, entry.color) as boolean)
         .map(entry => ({ status: entry.status, color: entry.color }))
 }
 

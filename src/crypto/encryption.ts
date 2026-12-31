@@ -1,6 +1,5 @@
 function getCrypto(): Crypto {
-    // The global crypto is the Web Crypto API both in Obsidian/Electron and in the Node test environment,
-    // where there is no `window` global at all (jest.config.js uses testEnvironment: 'node').
+    // The global crypto is the Web Crypto API both in Obsidian/Electron and in Node, where the tests run
     if (typeof crypto !== 'undefined' && crypto.subtle) {
         return crypto
     }

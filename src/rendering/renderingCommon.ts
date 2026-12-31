@@ -7,6 +7,7 @@ import { ObsidianApp } from "../main"
 import { SearchView } from "../searchView"
 import { SettingsData } from "../settings"
 import { scheduleOverflowElementRefresh } from "./overflowText"
+import { toDisplayText } from "../utils"
 
 export {
     JIRA_ISSUE_ICON_SVG_BASE_URL,
@@ -247,8 +248,7 @@ export default {
     },
 
     renderStaleMarker(parent: HTMLElement, subject: string, stale: IStaleInfo): HTMLElement {
-        const reason = stale.error instanceof Error ? stale.error.message
-            : typeof stale.error === 'string' ? stale.error : JSON.stringify(stale.error)
+        const reason = stale.error instanceof Error ? stale.error.message : toDisplayText(stale.error)
         const marker = createSpan({
             cls: 'ji-tag is-warning ji-stale-marker',
             text: '!',

@@ -5,6 +5,7 @@ import { ESprintState, IJiraAutocompleteField, IJiraBoard, IJiraDevStatus, IJira
 import { DEFAULT_ACCOUNT, DEFAULT_SETTINGS, SettingsData } from "../settings"
 import { getIssueTypeIconUrl, getPriorityIconUrl } from '../rendering/jiraIcons'
 import LastGoodCache, { CustomFieldName } from '../lastGoodCache'
+import { deepCopy, toDisplayText } from '../utils'
 
 interface RequestOptions {
     method: string
@@ -183,7 +184,7 @@ async function sendRequest<T = unknown>(requestOptions: RequestOptions): Promise
         }
     } else {
         // No account to ask, or the request failed without an answer (e.g. no network)
-        throw response instanceof Error ? response : new Error()
+        throw response instanceof Error ? response : new Error(response === undefined ? '' : toDisplayText(response))
     }
 }
 
@@ -395,7 +396,7 @@ function setAccountCustomFields(account: IJiraIssueAccountSettings, fields: Cust
     idToName['VIRTUAL_PARENT'] = 'PARENT'
 
     if (!account.cache) {
-        account.cache = JSON.parse(JSON.stringify(DEFAULT_ACCOUNT.cache)) as IJiraIssueAccountSettings['cache']
+        account.cache = deepCopy(DEFAULT_ACCOUNT.cache)
     }
     account.cache.customFieldsIdToName = idToName
     account.cache.customFieldsNameToId = nameToId
