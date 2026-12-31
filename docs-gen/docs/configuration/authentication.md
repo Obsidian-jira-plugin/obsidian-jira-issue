@@ -3,20 +3,20 @@ sidebar_position: 1
 ---
 # Authentication
 
-The authentication section of the plugin settings allows you to configure how the plugin should authenticate when using the Jira Rest API.
+In the authentication section of the plugin settings you configure how the plugin authenticates to the Jira REST API.
 
 ## Multi account support
 
-It is possible to configure multiple accounts in order to retrieve data from multiple sources. This feature as been designed to support consulting company employee that are usually interacting with more than one company.
+You can configure multiple accounts to retrieve data from multiple sources. This was designed for employees of consulting companies, who often work with more than one company.
 
 ![inlineIssues](/img/multi-account.png)
 
 ## Alias
 
-Mnemonic name of the account used to identify it.
+A short name that identifies the account.
 
 ## Host
-The host is the base URL of the Jira instance used for API requests. No matter if you use Jira Cloud or Jira Server, the way to get the host is the same.
+The host is the base URL of the Jira instance that the plugin sends API requests to. You find it the same way for Jira Cloud and Jira Server.
 
 For example, if you are working on a user story like:
 ```
@@ -31,7 +31,7 @@ https://issues.apache.org/jira
 
 *(Optional)* The browser-facing base URL used when opening issue links in your browser.
 
-In most cases, this can be left empty (the plugin will automatically use the `Host` address). However, if your Jira instance is accessed via an internal API endpoint, a reverse proxy, a VPN, or a local container address while human users browse Jira under a different public domain, you can set the **Web Base URL** to that public domain. All clickable links generated in Obsidian notes will point to this Web Base URL.
+Usually you can leave this empty, and the plugin uses the `Host` address. If the plugin reaches Jira through an internal API endpoint, a reverse proxy, a VPN, or a local container address, while people open Jira in the browser under a different public domain, set **Web Base URL** to that public domain. All links the plugin creates in your notes then point to this URL.
 
 ## Authentication Types
 
@@ -43,46 +43,46 @@ The plugin supports the following authentication types:
 
 ### Authentication Type: Open
 
-This type of authentication is used to access public Jira instances as a guest.
-The advantage of this type of authentication is that you don't need to provide and store any credentials in the plugin, but very often, Jira instances don't allow this type of authentication in order to keep the data private.
+Use this type to access public Jira instances as a guest.
+You don't need to enter or store any credentials in the plugin, but many Jira instances don't allow guest access because they keep their data private.
 
-Some example of Jira instances that support this type of authentication are:
+Examples of Jira instances that allow guest access:
 ```
 https://jira.atlassian.com/
 https://issues.apache.org/jira
 https://jira.secondlife.com/jira
 ```
 
-This type of authentication don't allow to use function like `currentUser()` in the JQL because there is no user logged in.
+With this type, JQL functions like `currentUser()` don't work because no user is logged in.
 
 ### Authentication Type: Basic Authentication
 
 This is the recommended authentication type when the plugin interacts with Jira Server / Jira Data Center.
 
-The username and password are the same you use to login in the Jira website. If you are already logged in, you can try to open a browser incognito window and access to your Jira instance. The browser will ask you to login and you can try your credentials.
+Use the username and password you log in to the Jira website with. To test them while you are already logged in, open your Jira instance in a private (incognito) browser window and log in there.
 
-The specifications of this type of authentication can be found in the [RFC 7617](https://datatracker.ietf.org/doc/html/rfc7617).
+This authentication type is specified in [RFC 7617](https://datatracker.ietf.org/doc/html/rfc7617).
 
 ### Authentication Type: Jira Cloud
 
 This is the recommended authentication type when the plugin interacts with Jira Cloud.
 
-You can create a new API token in Jira Cloud from `Account Settings > Security > Create and manage API tokens` ([Official Documentation](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/)). It is usually recommended to generate a dedicated API token for this plugin.
+You can create a new API token in Jira Cloud from `Account Settings > Security > Create and manage API tokens` ([Official Documentation](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/)). It is a good idea to create a dedicated API token for this plugin.
 
 
 ### Authentication Type: Bearer Token
 
-This authentication is used to access Jira instances that uses OAuth2.0 / Personal Access Tokens (PAT).
+Use this type for Jira instances that use OAuth 2.0 or Personal Access Tokens (PAT).
 
-The specifications of this type of authentication can be found in the [RFC 6750](https://datatracker.ietf.org/doc/html/rfc6750).
+This authentication type is specified in [RFC 6750](https://datatracker.ietf.org/doc/html/rfc6750).
 
 ## Priority
 
-The priority defines the order in which the accounts should be used to retrieve the data. It is recommended to put an higher priority to the accounts that are used the most in the Obsidian.md notes.
+The priority sets the order in which the accounts are used to retrieve data. Give the accounts you use most in your notes a higher priority.
 
 ## Color band
 
-To help identify the Jira account used by each tag, it is possible to associate a color to each account. The color should be written in hexadecimal notation.
+You can give each account a color, so you can see which Jira account a tag uses. Enter the color in hexadecimal notation.
 
 ![inlineIssues](/img/color-band.png)
 
@@ -92,7 +92,7 @@ To help identify the Jira account used by each tag, it is possible to associate 
 In August 2025, Atlassian replaced the legacy `/rest/api/2/search` endpoint on Jira Cloud with the new search API. If you connect to Jira Cloud or encounter `HTTP 410 Gone` errors when executing queries, toggle this option **on** for your account.
 
 ### Disable icon fetching
-By default, the plugin downloads issue type, priority, and status icons directly from your Jira instance. Enable this toggle to prevent downloading icons from the Jira server; the plugin will instead render bundled official Atlassian SVG icons. This is particularly useful in restricted intranet networks, to bypass CORS or authentication barriers for media assets, or to improve performance on mobile devices.
+By default, the plugin downloads issue type, priority, and status icons from your Jira instance. Turn this on to stop downloading icons from the Jira server; the plugin then shows the official Atlassian SVG icons bundled with it. This helps in restricted intranet networks, when CORS or authentication blocks the icon downloads, or to improve performance on mobile devices.
 
 ---
 
@@ -101,16 +101,16 @@ By default, the plugin downloads issue type, priority, and status icons directly
 The plugin provides three methods for storing your Jira passwords and API tokens:
 
 ### 1. OS Keychain (SecretStorage) *(Recommended for Desktop)*
-On platforms where the Obsidian `SecretStorage` API is supported (Obsidian v1.15+), credentials are securely saved in your operating system keychain (macOS Keychain, Windows Credential Locker, Linux Secret Service).
+On platforms where the Obsidian `SecretStorage` API is supported (Obsidian v1.15+), credentials are saved in your operating system keychain (macOS Keychain, Windows Credential Locker, Linux Secret Service).
 
 - Passwords and tokens are **never** written to `data.json`.
-- If you sync your vault (e.g., via GitHub or Obsidian Sync), your secrets remain safely on your local device and will not be leaked to the sync repository.
+- If you sync your vault (e.g., via GitHub or Obsidian Sync), your secrets stay on your local device and are not written to the sync repository.
 
 ### 2. Master Passphrase (AES-256-GCM) *(Recommended for Cross-Platform Sync)*
 If you synchronize your vault across desktop and mobile devices (or platforms without Keychain support) and want to keep your credentials in sync:
 
 - Passwords and tokens are encrypted using **AES-256-GCM** with PBKDF2 key derivation.
-- When opening Obsidian, an unlock modal will prompt you to enter your Master Passphrase to decrypt the credentials for the active session.
+- When you open Obsidian, an unlock modal asks for your Master Passphrase and decrypts the credentials for the current session.
 - Only the ciphertext is stored in `data.json`.
 
 ### 3. Plaintext (data.json) *(Legacy)*

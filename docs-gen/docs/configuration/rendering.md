@@ -3,25 +3,25 @@ sidebar_position: 2
 ---
 # Rendering
 
-The rendering section of the plugin settings allows you to configure some visualization settings of the plugin.
+The rendering section of the plugin settings controls how the plugin displays Jira data.
 
 ## Default search results limit
 
-This setting allows you to configure the default limit of search results displayed when using the `jira-search` fence.
-You can override this setting in the `jira-search` fence by using the `limit` attribute.
+This setting sets the default maximum number of search results shown by a `jira-search` fence.
+You can override it in the fence with the `limit` attribute.
 
 [Read more...](/docs/components/jira-search)
 
 ## Render style
 
-This setting allows you to choose the visual appearance of Jira tags, inline issues, and status badges across your notes:
+This setting chooses the look of Jira tags, inline issues, and status badges in your notes:
 
-- **Modern (Default):** Designed specifically to blend natively with Obsidian themes. Uses refined typography, theme-adaptive borders, and soft pastel status badges with high legibility in both light and dark themes. Changes apply instantly in both Reading View and Live Preview.
+- **Modern (Default):** Designed to match Obsidian themes. Uses refined typography, theme-adaptive borders, and soft pastel status badges that stay readable in light and dark themes. Changes apply immediately in Reading View and Live Preview.
 - **Classic:** The legacy style using high-contrast, fully-colored Bulma-inspired badges.
 
 ## Color schema
 
-This setting allows you to enable the dark/light mode of the plugin components rendering, or have it follow your Obsidian theme automatically (`Follow Obsidian`, `Light`, `Dark`).
+This setting chooses light or dark mode for the plugin components, or lets them follow your Obsidian theme (`Follow Obsidian`, `Light`, `Dark`).
 
 Examples:
 
@@ -29,9 +29,9 @@ Examples:
 
 ![dark-mode1](/img/dark-mode1.png)
 
-## Issue URL to tag
+## Issue url to tags {#issue-url-to-tag}
 
-This settings allows you to enable the conversion of Jira issue URL to tags. The plugin looks for URL that are composed like:
+This setting enables the conversion of Jira issue URLs to tags. The plugin looks for URLs of this form:
 
 ```
 <host>/browse/<issue-key>
@@ -46,7 +46,7 @@ https://my-project.atlassian.net/jira/browse/ABCD-1234
 
 ## Inline issue prefix
 
-This setting allows you to configure the prefix used to identify inline issues. Inline issues are composed by the prefix followed by the issue key.
+This setting defines the prefix that marks inline issues. An inline issue is the prefix followed by the issue key.
 
 Example:
 ```
@@ -55,7 +55,7 @@ JIRA:ABCD-711
 
 The default value is `JIRA:`.
 
-If this field is kept empty, this feature will be disabled.
+If this field is kept empty, inline issues are disabled.
 
 ## Copy column template
 
@@ -67,7 +67,7 @@ If this field is kept empty, the default value is used.
 
 ## Date format
 
-This setting defines how dates are shown in `jira-search` tables: the columns `CREATED`, `UPDATED`, `DUE_DATE`, `RESOLUTION_DATE` and `LAST_VIEWED`, also in the tooltip of compact columns. It uses [moment.js format tokens](https://momentjs.com/docs/#/displaying/format/). Month and weekday names (`MMM`, `dddd`, ...) follow the language of Obsidian, and so do the digits in languages that write them differently, such as Arabic. An empty format keeps the date format of your system. The settings show an example of the current format while you type.
+This setting defines how dates are shown in `jira-search` tables: the columns `CREATED`, `UPDATED`, `DUE_DATE`, `RESOLUTION_DATE` and `LAST_VIEWED`, and the tooltips of compact columns. It uses [moment.js format tokens](https://momentjs.com/docs/#/displaying/format/). Month and weekday names (`MMM`, `dddd`, ...) follow the language of Obsidian, and so do the digits in languages that write them differently, such as Arabic. The settings show an example of the current format while you type.
 
 | Format | Example |
 | :--- | :--- |
@@ -98,11 +98,11 @@ The full summary and status remain available as a tooltip. When reduced motion i
 
 ## Show color band
 
-Display an account-specific color strip on the left border of inline issues, making it easy to identify at a glance which Jira account or organization an issue belongs to.
+Shows the account's color strip on the left border of inline issues, so you can see which Jira account or organization an issue belongs to.
 
 ## Show Jira link
 
-When enabled, the result count text in the footer of `jira-search` tables becomes a direct clickable link to your Jira instance executing the exact JQL search query.
+When enabled, the result count text in the footer of `jira-search` tables becomes a link that opens the same JQL search in your Jira instance.
 
 ## Status colors
 

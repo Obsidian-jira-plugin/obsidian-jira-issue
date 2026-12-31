@@ -29,7 +29,7 @@ For Jira Cloud, enter your Atlassian account email as the **Email** and generate
 
 ## Credential Storage & Security
 
-Your passwords and tokens can be securely stored using:
+You can store your passwords and tokens securely in:
 1. **OS Keychain (SecretStorage):** Native OS keychain storage for desktop.
 2. **Master Passphrase (AES-256-GCM):** Encrypted cross-device storage for synced vaults.
 

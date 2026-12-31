@@ -3,15 +3,15 @@ sidebar_position: 1
 ---
 # Jira Issue
 
-This fence component allows to insert a section where you can put several issues references.
+This fence component inserts a section with references to several issues.
 
 ![jira-issue1](/img/jira-issue1.png)
 
 
-This markdown fence is meant to be used to store many references that may not be related but you want to keep track of them.
+Use it to keep track of many issues, even if they are not related to each other.
 
-You can input issues one per line and they can be referenced using the key or the Jira Issue URL.
-You can also insert comments in this fence in order to give some context to those potentially unrelated issues.
+Put one issue per line, either as the key or as the Jira issue URL.
+You can also add comments to give some context to the issues.
 
 Example:
 ````

@@ -32,7 +32,7 @@ New contributors work from a **fork** and open a pull request against `master`.
 - **Test manually in Obsidian** on desktop, and on mobile when your change could behave differently there (layout, network, clipboard, file access).
 - **Include screenshots or a short screen recording** when the PR changes the UI, for desktop and mobile when relevant.
 - **Update the docs** in `docs-gen/docs/` when you add or change a setting, column or code block option.
-- CI (build, tests, docs) must pass. Every PR needs an approving review from a maintainer before it is merged.
+- CI (build, tests, docs) must pass. Every PR needs an approving review from a maintainer before it is merged. PRs that only change documentation text (`README.md`, `CONTRIBUTING.md`, the pages in `docs-gen/docs/`) can be merged by a maintainer without a second review. Changes to the docs setup (`docs-gen` config, dependencies, workflows) still need one.
 
 ### Porting upstream pull requests
 

@@ -5,16 +5,16 @@ sidebar_position: 4
 Other plugin settings.
 
 ## Cache time
-To speed up the issues rendering and reduce the network usage, the plugin relies on a in-memory cache.
+To render issues faster and reduce network usage, the plugin uses an in-memory cache.
 
 The cache stores the issues data and the JQL search results.
-Every time a component is rendered, the plugin first check if the data is available in the cache and if not, it retrieves the data from the Jira server.
+When a component is rendered, the plugin first checks the cache and only requests the data from the Jira server if it isn't there.
 
-The items stored in the in-memory cache have an expiration date in order to periodically download updated information on the issues status and the search results. The default value is `15m`.
+Cached items expire after the cache time, so that issue status and search results are downloaded again periodically. The default value is `15m`.
 
 Failed requests are kept for 1 minute only (or the cache time, if it is shorter). After that, issues, searches and counts are requested again the next time they are rendered, for example when the note is reopened or a search is refreshed.
 
-The syntax used to fill this field must be compatible with the [JavaScript library ms](https://github.com/vercel/ms#readme).
+The value uses the syntax of the [JavaScript library ms](https://github.com/vercel/ms#readme).
 
 Examples
 
@@ -40,6 +40,6 @@ The file also keeps the custom field names of each account, so that after an off
 Entries that could not be refreshed for 30 days are dropped (not the custom field names), the file keeps at most 500 entries (not counting the custom field names), and entries of removed accounts are dropped too. The `Clear cache` command empties the file. The custom field names are loaded from Jira right after that and saved again.
 
 ## Debug mode
-In order to help users debug authentication issues and provide useful information when submitting new Issues on GitHub, the plugin provides a way to increase the debug information in the Obsidian.md console.
+To help you debug authentication problems and include useful information in GitHub issues, the plugin can write more debug information to the Obsidian.md console.
 
-The `Log Requests and Responses` option allow to display in the console all the request and responses exchanged with the Jira Server.
+The `Log data request and responses` option logs all requests and responses exchanged with the Jira server to the console. The `Log images requests and responses` option does the same for the requests that fetch images.
