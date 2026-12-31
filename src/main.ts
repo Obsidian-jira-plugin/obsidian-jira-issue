@@ -75,7 +75,7 @@ export default class JiraIssuePlugin extends Plugin {
 
         // Commands
         this.addCommand({
-            id: 'obsidian-jira-issue-clear-cache',
+            id: 'clear-cache',
             name: 'Clear cache',
             callback: () => {
                 ObjectsCache.clear()
@@ -85,14 +85,14 @@ export default class JiraIssuePlugin extends Plugin {
             }
         })
         this.addCommand({
-            id: 'obsidian-jira-issue-template-fence',
+            id: 'insert-issue-template',
             name: 'Insert issue template',
             editorCallback: (editor: Editor, view: MarkdownView) => {
                 editor.replaceRange('```jira-issue\n\n```', editor.getCursor())
             }
         })
         this.addCommand({
-            id: 'obsidian-jira-search-wizard-fence',
+            id: 'search-wizard',
             name: 'Search wizard',
             editorCallback: (editor: Editor, view: MarkdownView) => {
                 new SearchWizardModal(this.app, (result) => {
@@ -101,7 +101,7 @@ export default class JiraIssuePlugin extends Plugin {
             }
         })
         this.addCommand({
-            id: 'obsidian-jira-count-template-fence',
+            id: 'insert-count-template',
             name: 'Insert count template',
             editorCallback: (editor: Editor, view: MarkdownView) => {
                 editor.replaceRange('```jira-count\n\n```', editor.getCursor())

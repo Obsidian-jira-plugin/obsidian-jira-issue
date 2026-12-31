@@ -8,8 +8,9 @@ This page describes all of them.
 These commands insert a template for each component, in case you forget the syntax:
 
 - Insert issue template
-- Insert search template
 - Insert count template
+
+For search blocks, use the [search wizard](#search-wizard).
 
 ## Clear cache
 
