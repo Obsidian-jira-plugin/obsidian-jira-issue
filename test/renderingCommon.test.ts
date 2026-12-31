@@ -4,7 +4,7 @@ jest.mock('../src/main', () => {
 jest.mock('../src/settings', () => {
     return {
         SettingsData: {
-            colorSchema: null,
+            colorSchema: null as EColorSchema,
             issueSummaryMaxWidthRem: 20,
             issueStatusMaxWidthRem: 2,
             showColorBand: false,

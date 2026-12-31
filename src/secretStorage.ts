@@ -7,7 +7,8 @@ interface ISecretStorage {
 }
 
 function getSecretStorage(app: App): ISecretStorage | undefined {
-    const secretStorage = app && (app as any).secretStorage
+    // Obsidian 1.11.4 and later
+    const secretStorage = app && (app as App & { secretStorage?: Partial<ISecretStorage> }).secretStorage
     if (
         !secretStorage ||
         typeof secretStorage.setSecret !== 'function' ||
@@ -15,7 +16,7 @@ function getSecretStorage(app: App): ISecretStorage | undefined {
     ) {
         return undefined
     }
-    return secretStorage
+    return secretStorage as ISecretStorage
 }
 
 export function isSecretStorageAvailable(app: App): boolean {

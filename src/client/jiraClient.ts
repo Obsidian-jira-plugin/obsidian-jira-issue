@@ -5,6 +5,7 @@ import { ESprintState, IJiraAutocompleteField, IJiraBoard, IJiraDevStatus, IJira
 import { DEFAULT_ACCOUNT, DEFAULT_SETTINGS, SettingsData } from "../settings"
 import { getIssueTypeIconUrl, getPriorityIconUrl } from '../rendering/jiraIcons'
 import LastGoodCache, { CustomFieldName } from '../lastGoodCache'
+import { deepCopy, toDisplayText } from '../utils'
 
 interface RequestOptions {
     method: string
@@ -115,7 +116,7 @@ function hasJsonBody(response: RequestUrlResponse): boolean {
     }
     if (typeof response.text === 'string' && response.text.trim()) {
         try {
-            response.json = JSON.parse(response.text)
+            response.json = JSON.parse(response.text) as unknown
             return true
         } catch {
             return false
@@ -133,13 +134,14 @@ function isTextResponse(response: RequestUrlResponse): boolean {
     return !normalizedContentType || normalizedContentType.includes('text') || normalizedContentType.includes('html')
 }
 
-async function sendRequest(requestOptions: RequestOptions): Promise<any> {
+// The answer of Jira, with the account that answered
+async function sendRequest<T = unknown>(requestOptions: RequestOptions): Promise<T> {
     let response: RequestUrlResponse
     if (requestOptions.account) {
         response = await sendRequestWithAccount(requestOptions.account, requestOptions)
 
         if (response.status === 200 && hasJsonBody(response)) {
-            return { ...response.json, account: requestOptions.account }
+            return { ...response.json, account: requestOptions.account } as T
         }
     } else {
         for (let i = 0; i < SettingsData.accounts.length; i++) {
@@ -147,15 +149,16 @@ async function sendRequest(requestOptions: RequestOptions): Promise<any> {
             response = await sendRequestWithAccount(account, requestOptions)
 
             if (response.status === 200 && hasJsonBody(response)) {
-                return { ...response.json, account: account }
+                return { ...response.json, account: account } as T
             } else if (Math.floor(response.status / 100) !== 4) {
                 break
             }
         }
     }
 
-    if (hasJsonBody(response) && response.json.errorMessages) {
-        throw new Error(response.json.errorMessages.join('\n'))
+    const json = hasJsonBody(response) ? response.json as { errorMessages?: string[], message?: string } : null
+    if (json?.errorMessages) {
+        throw new Error(json.errorMessages.join('\n'))
     } else if (response && response.status) {
         let errorMsg
         switch (response.status) {
@@ -170,8 +173,8 @@ async function sendRequest(requestOptions: RequestOptions): Promise<any> {
             case 410:
                 throw new Error(`Missing API: Activate the 2025 search api in the Jira Issue account settings`)
             default:
-                if (hasJsonBody(response) && response.json.message) {
-                    errorMsg = response.json.message
+                if (json?.message) {
+                    errorMsg = json.message
                 } else if (isTextResponse(response) && response.text.includes('<title>Log in')) {
                     errorMsg = 'Login required'
                 } else {
@@ -180,7 +183,8 @@ async function sendRequest(requestOptions: RequestOptions): Promise<any> {
                 throw new Error(`Jira API ${response.status} Error: ${errorMsg}`)
         }
     } else {
-        throw new Error(response as any)
+        // No account to ask, or the request failed without an answer (e.g. no network)
+        throw response instanceof Error ? response : new Error(response === undefined ? '' : toDisplayText(response))
     }
 }
 
@@ -205,21 +209,22 @@ function getRequestTimeoutMs(): number {
 function requestUrlWithTimeout(requestUrlParam: RequestUrlParam): Promise<RequestUrlResponse> {
     const timeoutMs = getRequestTimeoutMs()
     return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
+        const timer = window.setTimeout(() => {
             reject(new RequestTimeoutError(`Timeout: Jira did not answer within ${ms(timeoutMs, { long: true })}`))
         }, timeoutMs)
         Promise.resolve(requestUrl(requestUrlParam)).then(response => {
-            clearTimeout(timer)
+            window.clearTimeout(timer)
             resolve(response)
-        }, error => {
-            clearTimeout(timer)
+        }, (error: Error) => {
+            // requestUrl rejects with an Error that carries the HTTP status
+            window.clearTimeout(timer)
             reject(error)
         })
     })
 }
 
 async function sendRequestWithAccount(account: IJiraIssueAccountSettings, requestOptions: RequestOptions): Promise<RequestUrlResponse> {
-    let response
+    let response: RequestUrlResponse
     const requestUrlParam: RequestUrlParam = {
         method: requestOptions.method,
         url: buildUrl(account.host, requestOptions, account.use2025Api),
@@ -229,13 +234,13 @@ async function sendRequestWithAccount(account: IJiraIssueAccountSettings, reques
     }
     try {
         response = await requestUrlWithTimeout(requestUrlParam)
-        SettingsData.logRequestsResponses && console.info('JiraIssue:Fetch:', { request: requestUrlParam, response })
-    } catch (errorResponse) {
+        SettingsData.logRequestsResponses && console.debug('JiraIssue:Fetch:', { request: requestUrlParam, response })
+    } catch (errorResponse: unknown) {
         SettingsData.logRequestsResponses && console.warn('JiraIssue:Fetch:', { request: requestUrlParam, response: errorResponse })
         if (errorResponse instanceof RequestTimeoutError) {
             throw errorResponse
         }
-        response = errorResponse
+        response = errorResponse as RequestUrlResponse
     }
     return response
 }
@@ -257,10 +262,10 @@ async function preFetchImage(account: IJiraIssueAccountSettings, url: string): P
     let response: RequestUrlResponse
     try {
         response = await requestUrlWithTimeout(options)
-        SettingsData.logImagesFetch && console.info('JiraIssue:FetchImage:', { request: options, response })
-    } catch (errorResponse) {
+        SettingsData.logImagesFetch && console.debug('JiraIssue:FetchImage:', { request: options, response })
+    } catch (errorResponse: unknown) {
         SettingsData.logImagesFetch && console.warn('JiraIssue:FetchImage:', { request: options, response: errorResponse })
-        response = errorResponse
+        response = errorResponse as RequestUrlResponse
     }
 
     if (response.status === 200) {
@@ -347,8 +352,8 @@ function applyAccountCustomFields(account: IJiraIssueAccountSettings, response: 
     }
     const fields: CustomFieldName[] = []
     const types: Record<string, IJiraFieldSchema> = {}
-    for (const i in response) {
-        const field = response[i]
+    // An object with the indexes as keys, see sendRequest
+    for (const field of Object.values(response)) {
         if (field.custom && field.schema && field.schema.customId && typeof field.name === 'string') {
             fields.push([field.schema.customId.toString(), field.name])
             types[field.schema.customId] = field.schema
@@ -391,7 +396,7 @@ function setAccountCustomFields(account: IJiraIssueAccountSettings, fields: Cust
     idToName['VIRTUAL_PARENT'] = 'PARENT'
 
     if (!account.cache) {
-        account.cache = JSON.parse(JSON.stringify(DEFAULT_ACCOUNT.cache))
+        account.cache = deepCopy(DEFAULT_ACCOUNT.cache)
     }
     account.cache.customFieldsIdToName = idToName
     account.cache.customFieldsNameToId = nameToId
@@ -439,7 +444,7 @@ function isCurrent(states: Map<IJiraIssueAccountSettings, ICustomFieldsState>, a
 // true when the names of this account are known afterwards, from this load or an earlier one
 function loadAccountCustomFields(account: IJiraIssueAccountSettings, states: Map<IJiraIssueAccountSettings, ICustomFieldsState>): Promise<boolean> {
     const state = states.get(account)
-    if (state.loading) {
+    if (state.loading !== null) {
         return state.loading
     }
     state.loading = (async () => {
@@ -447,13 +452,13 @@ function loadAccountCustomFields(account: IJiraIssueAccountSettings, states: Map
         const generation = LastGoodCache.generation()
         let response: IJiraField[] = null
         try {
-            response = await sendRequest(
+            response = await sendRequest<IJiraField[]>(
                 {
                     method: 'GET',
                     path: `/field`,
                     account: account,
                 }
-            ) as IJiraField[]
+            )
         } catch (e) {
             console.error('Error while retrieving custom fields list of account:', account.alias, e)
         }
@@ -533,7 +538,7 @@ async function customFieldsLoaded(account: IJiraIssueAccountSettings): Promise<b
     for (;;) {
         states = customFieldsStates
         state = states.get(account)
-        if (!state?.loading) {
+        if (!state || state.loading === null) {
             break
         }
         await state.loading
@@ -552,7 +557,7 @@ async function customFieldsLoaded(account: IJiraIssueAccountSettings): Promise<b
     if (state.loaded) {
         return true
     }
-    if (!state.loading && Date.now() - state.lastAttempt < CUSTOM_FIELDS_RETRY_INTERVAL_MS) {
+    if (state.loading === null && Date.now() - state.lastAttempt < CUSTOM_FIELDS_RETRY_INTERVAL_MS) {
         return false
     }
     const loaded = await loadAccountCustomFields(account, states)
@@ -566,14 +571,14 @@ async function customFieldsLoaded(account: IJiraIssueAccountSettings): Promise<b
 // The 2025 search API (/search/jql) does not return a total, unlike the deprecated /search.
 // Jira Cloud's approximate-count endpoint is the replacement for getting a count on its own
 async function fetchApproximateCount(query: string, account: IJiraIssueAccountSettings): Promise<number> {
-    const result = await sendRequest(
+    const result = await sendRequest<{ count?: number }>(
         {
             method: 'POST',
             path: '/search/approximate-count',
             account: account,
             body: JSON.stringify({ jql: query }),
         }
-    ) as { count?: number }
+    )
     if (typeof result.count !== 'number') {
         throw new Error('Jira did not return the number of issues')
     }
@@ -606,7 +611,7 @@ function skipParameters2025(query: string, toSkip: number, nextPageToken: string
 
 export default {
 
-    async getIssue(issueKey: string, options: { fields?: string[], account?: IJiraIssueAccountSettings } = {}): Promise<IJiraIssue> {
+    async getIssue(this: void, issueKey: string, options: { fields?: string[], account?: IJiraIssueAccountSettings } = {}): Promise<IJiraIssue> {
         const opt = {
             fields: (options.fields && options.fields.length > 0) ? options.fields : ['*all'],
             account: options.account || null,
@@ -614,19 +619,19 @@ export default {
         const queryParameters = new URLSearchParams({
             fields: opt.fields.join(','),
         })
-        const issue = await sendRequest(
+        const issue = await sendRequest<IJiraIssue>(
             {
                 method: 'GET',
                 path: `/issue/${issueKey}`,
                 account: opt.account,
                 queryParameters: queryParameters,
             }
-        ) as IJiraIssue
+        )
         await fetchIssueImages(issue)
         return issue
     },
 
-    async getSearchResults(query: string, options: { limit?: number, offset?: number, fields?: string[], account?: IJiraIssueAccountSettings } = {}): Promise<IJiraSearchResults> {
+    async getSearchResults(this: void, query: string, options: { limit?: number, offset?: number, fields?: string[], account?: IJiraIssueAccountSettings } = {}): Promise<IJiraSearchResults> {
         const opt = {
             fields: options.fields || ['*all'],
             // Jira only takes whole numbers, for startAt as for the number of issues to skip
@@ -646,7 +651,7 @@ export default {
             startAt: opt.offset > 0 ? opt.offset.toString() : '',
             maxResults,
         })
-        const search = (queryParameters2025: URLSearchParams, account: IJiraIssueAccountSettings) => sendRequest(
+        const search = (queryParameters2025: URLSearchParams, account: IJiraIssueAccountSettings) => sendRequest<IJiraSearchPage2025>(
             {
                 method: 'GET',
                 path: '/search',
@@ -655,7 +660,7 @@ export default {
                 queryParameters2025: queryParameters2025,
                 account: account,
             }
-        ) as Promise<IJiraSearchPage2025>
+        )
         // A failed request is told apart from a failed search, as skipping takes several requests
         const skip = async (toSkip: number, nextPageToken: string, account: IJiraIssueAccountSettings) => {
             try {
@@ -720,12 +725,12 @@ export default {
     // Number of issues matching the query, as search results without issues (total and account).
     // A known account with the 2025 API is asked for the count directly. Otherwise a search for
     // one key finds the account that answers, and with the 2025 API the count is asked after it
-    async getSearchCount(query: string, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraSearchResults> {
+    async getSearchCount(this: void, query: string, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraSearchResults> {
         const account = options.account || (SettingsData.accounts.length === 1 ? SettingsData.accounts[0] : null)
         if (account?.use2025Api) {
             return { issues: [], total: await fetchApproximateCount(query, account), account }
         }
-        const searchResults = await sendRequest(
+        const searchResults = await sendRequest<IJiraSearchResults>(
             {
                 method: 'GET',
                 path: '/search',
@@ -733,7 +738,7 @@ export default {
                 queryParameters: new URLSearchParams({ jql: query, fields: 'key', maxResults: '1' }),
                 account: account,
             }
-        ) as IJiraSearchResults
+        )
         let total = searchResults.total
         if (total === undefined && searchResults.account?.use2025Api) {
             total = await fetchApproximateCount(query, searchResults.account)
@@ -744,20 +749,20 @@ export default {
         return { issues: [], total, account: searchResults.account }
     },
 
-    async updateStatusColorCache(status: string, account: IJiraIssueAccountSettings): Promise<void> {
+    async updateStatusColorCache(this: void, status: string, account: IJiraIssueAccountSettings): Promise<void> {
         if (status in account.cache.statusColor) {
             return
         }
-        const response = await sendRequest(
+        const response = await sendRequest<IJiraStatus>(
             {
                 method: 'GET',
                 path: `/status/${status}`,
             }
-        ) as IJiraStatus
+        )
         account.cache.statusColor[status] = response.statusCategory.colorName
     },
 
-    async updateCustomFieldsCache(): Promise<void> {
+    async updateCustomFieldsCache(this: void): Promise<void> {
         const states = new Map<IJiraIssueAccountSettings, ICustomFieldsState>()
         customFieldsStates = states
         customFieldsSettled = null
@@ -769,7 +774,7 @@ export default {
     // true when the custom field names of every account are known, so a name that isn't among them
     // really doesn't exist. While they are loading, or after a failed load (e.g. offline), an unknown
     // name may still be valid
-    customFieldNamesKnown(): boolean {
+    customFieldNamesKnown(this: void): boolean {
         const states = customFieldsSettled
         return states === customFieldsStates && SettingsData.accounts.every(account => {
             const state = states.get(account)
@@ -797,21 +802,21 @@ export default {
     // settingData.cache.jqlAutocomplete.fields = response.visibleFieldNames
     // },
 
-    async getJQLAutoCompleteField(fieldName: string, fieldValue: string): Promise<IJiraAutocompleteField> {
+    async getJQLAutoCompleteField(this: void, fieldName: string, fieldValue: string): Promise<IJiraAutocompleteField> {
         const queryParameters = new URLSearchParams({
             fieldName: fieldName,
             fieldValue: fieldValue,
         })
-        return await sendRequest(
+        return await sendRequest<IJiraAutocompleteField>(
             {
                 method: 'GET',
                 path: `/jql/autocompletedata/suggestions`,
                 queryParameters: queryParameters,
             }
-        ) as IJiraAutocompleteField
+        )
     },
 
-    async testConnection(account: IJiraIssueAccountSettings): Promise<boolean> {
+    async testConnection(this: void, account: IJiraIssueAccountSettings): Promise<boolean> {
         await sendRequest(
             {
                 method: 'GET',
@@ -822,24 +827,24 @@ export default {
         return true
     },
 
-    async getLoggedUser(account: IJiraIssueAccountSettings = null): Promise<IJiraUser> {
-        return await sendRequest(
+    async getLoggedUser(this: void, account: IJiraIssueAccountSettings = null): Promise<IJiraUser> {
+        return await sendRequest<IJiraUser>(
             {
                 method: 'GET',
                 path: `/myself`,
                 account: account,
             }
-        ) as IJiraUser
+        )
     },
 
-    async getDevStatus(issueId: string, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraDevStatus> {
+    async getDevStatus(this: void, issueId: string, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraDevStatus> {
         const opt = {
             account: options.account || null,
         }
         const queryParameters = new URLSearchParams({
             issueId: issueId,
         })
-        return await sendRequest(
+        return await sendRequest<IJiraDevStatus>(
             {
                 method: 'GET',
                 path: `/rest/dev-status/latest/issue/summary`,
@@ -847,10 +852,10 @@ export default {
                 noBasePath: true,
                 account: opt.account,
             }
-        ) as IJiraDevStatus
+        )
     },
 
-    async getBoards(projectKeyOrId: string, options: { limit?: number, offset?: number, account?: IJiraIssueAccountSettings } = {}): Promise<IJiraBoard[]> {
+    async getBoards(this: void, projectKeyOrId: string, options: { limit?: number, offset?: number, account?: IJiraIssueAccountSettings } = {}): Promise<IJiraBoard[]> {
         const opt = {
             offset: options.offset || 0,
             limit: options.limit || 50,
@@ -861,7 +866,7 @@ export default {
             startAt: opt.offset > 0 ? opt.offset.toString() : '',
             maxResults: opt.limit > 0 ? opt.limit.toString() : '',
         })
-        const boards = await sendRequest(
+        const boards = await sendRequest<{ values?: IJiraBoard[] }>(
             {
                 method: 'GET',
                 path: `/rest/agile/1.0/board`,
@@ -876,7 +881,7 @@ export default {
         return []
     },
 
-    async getSprints(boardId: number, options: { limit?: number, offset?: number, state?: ESprintState[], account?: IJiraIssueAccountSettings } = {}): Promise<IJiraSprint[]> {
+    async getSprints(this: void, boardId: number, options: { limit?: number, offset?: number, state?: ESprintState[], account?: IJiraIssueAccountSettings } = {}): Promise<IJiraSprint[]> {
         const opt = {
             state: options.state || [],
             offset: options.offset || 0,
@@ -888,7 +893,7 @@ export default {
             startAt: opt.offset > 0 ? opt.offset.toString() : '',
             maxResults: opt.limit > 0 ? opt.limit.toString() : '',
         })
-        const sprints = await sendRequest(
+        const sprints = await sendRequest<{ values?: IJiraSprint[] }>(
             {
                 method: 'GET',
                 path: `/rest/agile/1.0/board/${boardId}/sprint`,
@@ -904,17 +909,17 @@ export default {
     },
 
     // All worklogs of an issue, page by page
-    async getIssueWorklogs(issueKey: string, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraWorklog[]> {
+    async getIssueWorklogs(this: void, issueKey: string, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraWorklog[]> {
         const worklogs: IJiraWorklog[] = []
         for (;;) {
-            const page = await sendRequest(
+            const page = await sendRequest<{ worklogs?: IJiraWorklog[], total?: number }>(
                 {
                     method: 'GET',
                     path: `/issue/${issueKey}/worklog`,
                     account: options.account || null,
                     queryParameters: new URLSearchParams({ startAt: worklogs.length.toString() }),
                 }
-            ) as { worklogs?: IJiraWorklog[], total?: number }
+            )
             const pageWorklogs = page.worklogs || []
             worklogs.push(...pageWorklogs)
             if (pageWorklogs.length === 0 || worklogs.length >= (page.total ?? 0)) {
@@ -923,7 +928,7 @@ export default {
         }
     },
 
-    async getSprint(sprintId: number, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraSprint> {
+    async getSprint(this: void, sprintId: number, options: { account?: IJiraIssueAccountSettings } = {}): Promise<IJiraSprint> {
         const opt = {
             account: options.account || null
         }

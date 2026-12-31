@@ -85,7 +85,7 @@ describe('JiraClient', () => {
 
             const issue = await JiraClient.getIssue('TEST-100', { account: accountWithDisabledImages })
 
-            expect(requestUrlMock).toBeCalledTimes(1)
+            expect(requestUrlMock).toHaveBeenCalledTimes(1)
             expect(issue.fields.issuetype.iconUrl).toContain('icon-object/svgs_raw/bug/16.svg')
             expect(issue.fields.priority.iconUrl).toContain('icon/icons_raw/core/priority-high.svg')
             expect(issue.fields.reporter.avatarUrls['16x16']).toEqual('')
@@ -115,7 +115,7 @@ describe('JiraClient', () => {
 
             const issue = await JiraClient.getIssue('TEST-101', { account: accountWithDisabledImages })
 
-            expect(requestUrlMock).toBeCalledTimes(1)
+            expect(requestUrlMock).toHaveBeenCalledTimes(1)
             expect(issue.fields.issuetype.iconUrl).toContain('icon-object/svgs_raw/subtask/16.svg')
             expect(issue.fields.priority.iconUrl).toContain('icon/icons_raw/core/question-circle.svg')
         })
@@ -147,7 +147,7 @@ describe('JiraClient', () => {
 
             const results = await JiraClient.getSearchResults('project = TEST', { account: accountWithDisabledImages })
 
-            expect(requestUrlMock).toBeCalledTimes(1)
+            expect(requestUrlMock).toHaveBeenCalledTimes(1)
             expect(results.issues[0].fields.issuetype.iconUrl).toContain('icon-object/svgs_raw/story/16.svg')
             expect(results.issues[0].fields.priority.iconUrl).toContain('icon/icons_raw/core/priority-medium.svg')
         })

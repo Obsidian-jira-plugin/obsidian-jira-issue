@@ -57,3 +57,24 @@ export function getRandomHexColor(): string {
 export function getRandomRGBColor(): { r: number, g: number, b: number } {
     return colorsys.hslToRgb(randomBetween(0, 359), randomBetween(40, 100), randomBetween(45, 75))
 }
+
+export function deepCopy<T>(obj: T): T {
+    return JSON.parse(JSON.stringify(obj)) as T
+}
+
+// Text of any value for the UI: objects as JSON instead of "[object Object]"
+export function toDisplayText(value: unknown): string {
+    if (typeof value === 'string') {
+        return value
+    }
+    if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+        return String(value)
+    }
+    try {
+        // undefined for undefined, functions and symbols
+        return JSON.stringify(value) ?? typeof value
+    } catch {
+        // A circular structure
+        return Object.prototype.toString.call(value) as string
+    }
+}

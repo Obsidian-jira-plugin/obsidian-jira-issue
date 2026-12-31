@@ -49,7 +49,7 @@ const CUSTOM_FIELD_NAMES_PREFIX = 'fields:'
 let entries: Record<string, StoredEntry> = {}
 let adapter: DataAdapter = null
 let filePath: string = null
-let saveTimer: ReturnType<typeof setTimeout> = null
+let saveTimer: number = null
 let writeQueue: Promise<void> = Promise.resolve()
 let generation = 0
 
@@ -144,7 +144,7 @@ function scheduleSave(): void {
     if (!adapter || saveTimer) {
         return
     }
-    saveTimer = setTimeout(() => {
+    saveTimer = window.setTimeout(() => {
         saveTimer = null
         void save()
     }, SAVE_DELAY_MS)
@@ -203,7 +203,7 @@ export default {
 
     async flush(): Promise<void> {
         if (saveTimer) {
-            clearTimeout(saveTimer)
+            window.clearTimeout(saveTimer)
             saveTimer = null
             void save()
         }
@@ -214,7 +214,7 @@ export default {
         entries = {}
         generation++
         if (saveTimer) {
-            clearTimeout(saveTimer)
+            window.clearTimeout(saveTimer)
             saveTimer = null
         }
         await save()
@@ -239,10 +239,10 @@ export default {
     // for a table), so savedKey must tell the views apart (see SearchView.getSavedResultsKey)
     rememberSearch(savedKey: string, searchResults: IJiraSearchResults, trimIssue: (issue: IJiraIssue) => IJiraIssue, fetchGeneration: number): void {
         put(`search:${savedKey}`, searchResults.account, {
-            issues: searchResults.issues.map(issue => ({ ...withBuiltInIcons(trimIssue(issue)), account: null })),
+            issues: searchResults.issues.map((issue): IJiraIssue => ({ ...withBuiltInIcons(trimIssue(issue)), account: null })),
             total: searchResults.total,
             isLast: searchResults.isLast,
-            account: null,
+            account: null as IJiraIssueAccountSettings,
         }, fetchGeneration)
     },
 

@@ -1,4 +1,4 @@
-jest.mock('../src/settings', () => ({ SettingsData: { accounts: [], cache: { columns: [] } } }))
+jest.mock('../src/settings', () => ({ SettingsData: { accounts: [] as unknown[], cache: { columns: [] as unknown[] } } }))
 
 import { ColumnsSuggest } from '../src/suggestions/columnsSuggest'
 import { SettingsData } from '../src/settings'

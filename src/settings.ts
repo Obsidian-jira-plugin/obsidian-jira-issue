@@ -1,9 +1,10 @@
-import { App, Notice, PluginSettingTab, Setting, TextComponent, WorkspaceLeaf } from 'obsidian'
+import { App, Notice, PluginSettingTab, Setting, TextComponent, View, WorkspaceLeaf } from 'obsidian'
+import type { EditorView } from '@codemirror/view'
 import { moment } from './moment'
 import JiraClient from './client/jiraClient'
 import { COLOR_SCHEMA_DESCRIPTION, CREDENTIAL_STORAGE_TYPE_DESCRIPTION, EAuthenticationTypes, EColorSchema, ECredentialStorageType, ERenderStyle, RENDER_STYLE_DESCRIPTION, ESearchColumnsTypes, IJiraIssueAccountSettings, IJiraIssueSettings, IStatusColor, SEARCH_COLUMNS_DESCRIPTION, STATUS_COLOR_DESCRIPTION } from './interfaces/settingsInterfaces'
 import JiraIssuePlugin from './main'
-import { getRandomHexColor } from './utils'
+import { deepCopy, getRandomHexColor } from './utils'
 import { isSecretStorageAvailable, loadAccountSecrets, saveAccountSecrets, deleteAccountSecrets } from './secretStorage'
 import { decryptSecret, encryptSecret } from './crypto/encryption'
 import { UnlockModal } from './modals/unlockModal'
@@ -91,10 +92,6 @@ export const DEFAULT_ACCOUNT: IJiraIssueAccountSettings = {
     },
 }
 
-function deepCopy(obj: any): any {
-    return JSON.parse(JSON.stringify(obj))
-}
-
 function normalizePositiveNumber(value: number, defaultValue: number): number {
     const parsedValue = Number(value)
     return Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : defaultValue
@@ -105,8 +102,8 @@ function normalizeStatusColors(value: unknown): IStatusColor[] {
     if (!Array.isArray(value)) {
         return []
     }
-    return value
-        .filter(entry => entry && typeof entry.status === 'string' && Object.prototype.hasOwnProperty.call(STATUS_COLOR_DESCRIPTION, entry.color))
+    return (value as Partial<IStatusColor>[])
+        .filter((entry): entry is IStatusColor => !!entry && typeof entry.status === 'string' && Object.prototype.hasOwnProperty.call(STATUS_COLOR_DESCRIPTION, entry.color) as boolean)
         .map(entry => ({ status: entry.status, color: entry.color }))
 }
 
@@ -133,7 +130,7 @@ export class JiraIssueSettingTab extends PluginSettingTab {
     }
 
     async loadSettings(): Promise<void> {
-        const storedData = (await this._plugin.loadData()) || {}
+        const storedData = ((await this._plugin.loadData()) || {}) as Partial<IJiraIssueSettings>
         // Read plugin data and fill new fields with default values
         Object.assign(SettingsData, DEFAULT_SETTINGS, storedData)
         SettingsData.animateOverflowingText = SettingsData.animateOverflowingText === true
@@ -189,7 +186,7 @@ export class JiraIssueSettingTab extends PluginSettingTab {
         if (SettingsData.credentialStorageType === ECredentialStorageType.KEYCHAIN && isSecretStorageAvailable(this.app)) {
             let needsSave = false
             for (const account of SettingsData.accounts) {
-                const rawAccountData = storedData.accounts ? storedData.accounts.find((a: any) => a.alias === account.alias || a.id === account.id) : null
+                const rawAccountData = storedData.accounts ? storedData.accounts.find(a => a.alias === account.alias || a.id === account.id) : null
                 if (rawAccountData && (rawAccountData.password || rawAccountData.bareToken)) {
                     // Migrate legacy plaintext in data.json to SecretStorage
                     account.password = rawAccountData.password || account.password
@@ -330,7 +327,7 @@ export class JiraIssueSettingTab extends PluginSettingTab {
             this.app.workspace.iterateAllLeaves((leaf: WorkspaceLeaf) => {
                 if (leaf.view) {
                     // previewMode/editor.cm are undocumented internals not present on the public View type
-                    const view = leaf.view as any
+                    const view = leaf.view as View & { previewMode?: { rerender?: (full: boolean) => void }, editor?: { cm?: EditorView } }
                     if (typeof view.previewMode?.rerender === 'function') {
                         view.previewMode.rerender(true)
                     }
@@ -1067,7 +1064,7 @@ export class JiraIssueSettingTab extends PluginSettingTab {
         new Setting(containerEl).setName('Troubleshooting').setHeading()
         new Setting(containerEl)
             .setName('Log data request and responses')
-            .setDesc('Log in the console (CTRL+Shift+I) all the API requests and responses performed by the plugin.')
+            .setDesc('Log in the console (CTRL+Shift+I) all the API requests and responses performed by the plugin. Successful ones show at the Verbose level.')
             .addToggle(toggle => toggle
                 .setValue(SettingsData.logRequestsResponses)
                 .onChange(async value => {
@@ -1076,7 +1073,7 @@ export class JiraIssueSettingTab extends PluginSettingTab {
                 }))
         new Setting(containerEl)
             .setName('Log images requests and responses')
-            .setDesc('Log in the console (CTRL+Shift+I) all the images fetch requests and responses performed by the plugin.')
+            .setDesc('Log in the console (CTRL+Shift+I) all the images fetch requests and responses performed by the plugin. Successful ones show at the Verbose level.')
             .addToggle(toggle => toggle
                 .setValue(SettingsData.logImagesFetch)
                 .onChange(async value => {
@@ -1085,8 +1082,8 @@ export class JiraIssueSettingTab extends PluginSettingTab {
                 }))
     }
 
-    createNewEmptyAccount() {
-        const newAccount = JSON.parse(JSON.stringify(DEFAULT_ACCOUNT))
+    createNewEmptyAccount(): IJiraIssueAccountSettings {
+        const newAccount = deepCopy(DEFAULT_ACCOUNT)
         newAccount.id = generateAccountId()
         newAccount.priority = SettingsData.accounts.length + 1
         this.accountsConflictsFix()

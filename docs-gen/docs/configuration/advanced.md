@@ -42,4 +42,4 @@ Entries that could not be refreshed for 30 days are dropped (not the custom fiel
 ## Debug mode
 To help you debug authentication problems and include useful information in GitHub issues, the plugin can write more debug information to the Obsidian.md console.
 
-The `Log data request and responses` option logs all requests and responses exchanged with the Jira server to the console. The `Log images requests and responses` option does the same for the requests that fetch images.
+The `Log data request and responses` option logs all requests and responses exchanged with the Jira server to the console. The `Log images requests and responses` option does the same for the requests that fetch images. Successful requests are logged at the Verbose level, so turn on Verbose in the console's level filter to see them.

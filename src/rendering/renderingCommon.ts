@@ -1,4 +1,4 @@
-import { FrontMatterCache, TFile } from "obsidian"
+import { FrontMatterCache, TFile, Vault } from "obsidian"
 import { moment } from "../moment"
 import { IJiraIssue } from "../interfaces/issueInterfaces"
 import { EColorSchema, ERenderStyle, IJiraIssueAccountSettings } from "../interfaces/settingsInterfaces"
@@ -7,6 +7,7 @@ import { ObsidianApp } from "../main"
 import { SearchView } from "../searchView"
 import { SettingsData } from "../settings"
 import { scheduleOverflowElementRefresh } from "./overflowText"
+import { toDisplayText } from "../utils"
 
 export {
     JIRA_ISSUE_ICON_SVG_BASE_URL,
@@ -76,7 +77,8 @@ export default {
     getTheme(): string {
         switch (SettingsData.colorSchema) {
             case EColorSchema.FOLLOW_OBSIDIAN: {
-                const obsidianTheme = (ObsidianApp.vault as any).getConfig("theme")
+                // getConfig isn't part of Obsidian's public API
+                const obsidianTheme = (ObsidianApp.vault as Vault & { getConfig(key: string): unknown }).getConfig("theme")
                 if (obsidianTheme === 'obsidian') {
                     return 'is-dark'
                 } else if (obsidianTheme === 'moonstone') {
@@ -246,7 +248,7 @@ export default {
     },
 
     renderStaleMarker(parent: HTMLElement, subject: string, stale: IStaleInfo): HTMLElement {
-        const reason = stale.error instanceof Error ? stale.error.message : String(stale.error)
+        const reason = stale.error instanceof Error ? stale.error.message : toDisplayText(stale.error)
         const marker = createSpan({
             cls: 'ji-tag is-warning ji-stale-marker',
             text: '!',

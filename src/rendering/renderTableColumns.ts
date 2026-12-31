@@ -9,6 +9,7 @@ import { AVATAR_RESOLUTION, ESearchColumnsTypes, IJiraIssueAccountSettings, ISea
 import { getIssue } from "../api/apiBase"
 import { SettingsData } from "../settings"
 import { issueNoteMatcher, openOrCreateIssueNote } from "./issueNote"
+import { toDisplayText } from "../utils"
 
 const DESCRIPTION_COMPACT_MAX_LENGTH = 20
 
@@ -113,7 +114,8 @@ export function trimIssueForColumns(issue: IJiraIssue, columns: ISearchColumn[])
         }
     }
     const keepPersonName = (field: string) => {
-        fields[field] = issue.fields[field] && { displayName: issue.fields[field].displayName }
+        const person = issue.fields[field] as { displayName?: string } | undefined
+        fields[field] = person && { displayName: person.displayName }
     }
     for (const column of columns) {
         (PEOPLE_COLUMN_FIELDS[column.type] || []).forEach(keepPersonName)
@@ -471,7 +473,7 @@ function renderNoteFrontMatter(column: ISearchColumn, note: TFile, noteCell: HTM
     }
     // Empty keys of the front matter are null
     for (const value of values.filter(value => value !== null && value !== undefined)) {
-        const text = typeof value === 'object' ? JSON.stringify(value) : String(value)
+        const text = toDisplayText(value)
         createEl('a', { text, title: note.path, href: note.path, cls: 'internal-link', parent: noteCell })
         createEl('br', { parent: noteCell })
     }
@@ -512,7 +514,13 @@ function getEpicLinkFieldId(issue: IJiraIssue): string {
 const ISSUE_KEY_VALUE_REGEX = /^[A-Za-z0-9_]+-\d+$/
 
 // The last fallback of resolveEpic: a custom field holding an issue key, or an object with one
-function isEpicReference(field: string, value: unknown): boolean {
+interface IEpicReference {
+    key: string
+    summary?: string
+    name?: string
+}
+
+function isEpicReference(field: string, value: unknown): value is string | IEpicReference {
     if (!field.startsWith('customfield_') || !value) {
         return false
     }
@@ -598,8 +606,7 @@ async function resolveEpic(issue: IJiraIssue, depth = 0, offline = false): Promi
                 return { key: epicKey }
             }
         } else {
-            const obj = val as any
-            return { key: obj.key, summary: obj.summary || obj.name || obj.key }
+            return { key: val.key, summary: val.summary || val.name || val.key }
         }
     }
 
@@ -696,7 +703,7 @@ async function renderCustomFieldCell(issue: IJiraIssue, customField: string, cel
                 })
                 return
             } else if (displayText) {
-                createEl('span', {
+                createSpan({
                     text: displayText,
                     title: epicTitle,
                     attr: { style: linkStyle },
@@ -757,7 +764,7 @@ function formatCustomFieldValue(value: unknown): string {
         return value.map(formatCustomFieldValue).filter(text => text !== '').join(', ')
     }
     if (typeof value !== 'object') {
-        return String(value)
+        return toDisplayText(value)
     }
     const v = value as Record<string, unknown>
     // SLA fields of Jira Service Management have a constant name, the useful part is the time
@@ -769,5 +776,5 @@ function formatCustomFieldValue(value: unknown): string {
         return JSON.stringify(value)
     }
     const child = formatCustomFieldValue(v.child)
-    return child ? `${label} / ${child}` : label as string
+    return child ? `${label} / ${child}` : label
 }

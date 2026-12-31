@@ -55,8 +55,8 @@ describe('Settings', () => {
     test('loadSettings empty settings to default', async () => {
         pluginMock.loadData.mockReturnValueOnce({})
         await settingTab.loadSettings()
-        expect(pluginMock.loadData).toBeCalledTimes(1)
-        expect(pluginMock.saveData).toBeCalledTimes(1)
+        expect(pluginMock.loadData).toHaveBeenCalledTimes(1)
+        expect(pluginMock.saveData).toHaveBeenCalledTimes(1)
         const saved = pluginMock.saveData.mock.calls[0][0]
         expect(saved.accounts[0].id).toBeDefined()
         expect(saved).toEqual({
@@ -106,9 +106,9 @@ describe('Settings', () => {
     test('loadSettings valid full settings', async () => {
         pluginMock.loadData.mockReturnValueOnce(deepCopy(StoredSettings))
         await settingTab.loadSettings()
-        expect(pluginMock.loadData).toBeCalledTimes(1)
+        expect(pluginMock.loadData).toHaveBeenCalledTimes(1)
         // The stored account has no id yet: the generated one is saved so it stays the same
-        expect(pluginMock.saveData).toBeCalledTimes(1)
+        expect(pluginMock.saveData).toHaveBeenCalledTimes(1)
         expect(pluginMock.saveData.mock.calls[0][0].accounts[0].id).toEqual(SettingsData.accounts[0].id)
         expect(SettingsData).toEqual({
             ...StoredSettings,

@@ -31,7 +31,7 @@ labels: ${JSON.stringify(labels)}
 series:
 ${series.map(s => {
         return `  - title: ${JSON.stringify(s.title)}
-    data: [${s.data}]`
+    data: [${s.data.join(',')}]`
     }).join('\n')}
 \`\`\``
 }

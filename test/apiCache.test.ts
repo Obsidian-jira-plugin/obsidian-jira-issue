@@ -24,7 +24,7 @@ describe('API cache', () => {
 
         await expect(API.base.getIssue(kIssueKey)).rejects.toThrow('offline')
         expect(await API.base.getIssue(kIssueKey)).toEqual(kIssue)
-        expect(JiraClient.getIssue).toBeCalledTimes(2)
+        expect(JiraClient.getIssue).toHaveBeenCalledTimes(2)
     })
 
     test('a successful request is cached', async () => {
@@ -32,7 +32,7 @@ describe('API cache', () => {
 
         expect(await API.base.getIssue(kIssueKey)).toEqual(kIssue)
         expect(await API.base.getIssue(kIssueKey)).toEqual(kIssue)
-        expect(JiraClient.getIssue).toBeCalledTimes(1)
+        expect(JiraClient.getIssue).toHaveBeenCalledTimes(1)
     })
 
     test('parallel calls share one request', async () => {
@@ -41,7 +41,7 @@ describe('API cache', () => {
         const results = await Promise.all([API.base.getIssue(kIssueKey), API.base.getIssue(kIssueKey)])
 
         expect(results).toEqual([kIssue, kIssue])
-        expect(JiraClient.getIssue).toBeCalledTimes(1)
+        expect(JiraClient.getIssue).toHaveBeenCalledTimes(1)
     })
 
     test('parallel calls share one failed request', async () => {
@@ -52,9 +52,9 @@ describe('API cache', () => {
         const results = await Promise.allSettled([API.base.getIssue(kIssueKey), API.base.getIssue(kIssueKey)])
 
         expect(results.map(r => r.status)).toEqual(['rejected', 'rejected'])
-        expect(JiraClient.getIssue).toBeCalledTimes(1)
+        expect(JiraClient.getIssue).toHaveBeenCalledTimes(1)
         expect(await API.base.getIssue(kIssueKey)).toEqual(kIssue)
-        expect(JiraClient.getIssue).toBeCalledTimes(2)
+        expect(JiraClient.getIssue).toHaveBeenCalledTimes(2)
     })
 
     test('a failed request does not remove a newer entry', async () => {

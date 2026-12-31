@@ -121,7 +121,7 @@ describe('SecretStorage Helper', () => {
         mockApp = {
             secretStorage: {
                 setSecret: jest.fn(),
-                getSecret: jest.fn(() => null),
+                getSecret: jest.fn((): string | null => null),
             },
         } as unknown as App
 

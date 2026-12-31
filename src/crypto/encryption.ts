@@ -1,11 +1,7 @@
 function getCrypto(): Crypto {
-    // globalThis.crypto covers both the Obsidian/Electron runtime and the Node test environment,
-    // where there is no `window` global at all (jest.config.js uses testEnvironment: 'node').
-    if (typeof globalThis !== 'undefined' && globalThis.crypto) {
-        return globalThis.crypto
-    }
-    if (typeof window !== 'undefined' && window.crypto) {
-        return window.crypto
+    // The global crypto is the Web Crypto API both in Obsidian/Electron and in Node, where the tests run
+    if (typeof crypto !== 'undefined' && crypto.subtle) {
+        return crypto
     }
     throw new Error('Web Crypto API is not available')
 }
@@ -16,7 +12,7 @@ function bufferToHex(buffer: ArrayBuffer): string {
         .join('')
 }
 
-function hexToBuffer(hex: string): Uint8Array {
+function hexToBuffer(hex: string): Uint8Array<ArrayBuffer> {
     const bytes = new Uint8Array(hex.length / 2)
     for (let i = 0; i < hex.length; i += 2) {
         bytes[i / 2] = parseInt(hex.substring(i, i + 2), 16)
@@ -24,7 +20,7 @@ function hexToBuffer(hex: string): Uint8Array {
     return bytes
 }
 
-async function deriveKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
+async function deriveKey(passphrase: string, salt: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
     const crypto = getCrypto()
     const encoder = new TextEncoder()
     const passphraseKey = await crypto.subtle.importKey(
@@ -73,7 +69,7 @@ export async function encryptSecret(passphrase: string, plaintext: string): Prom
 export async function decryptSecret(passphrase: string, encryptedData: string): Promise<string> {
     if (!encryptedData) return ''
     try {
-        const payload = JSON.parse(encryptedData)
+        const payload = JSON.parse(encryptedData) as { salt?: string, iv?: string, data?: string }
         if (!payload.salt || !payload.iv || !payload.data) {
             throw new Error('Invalid encrypted payload structure')
         }

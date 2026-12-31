@@ -3,16 +3,13 @@ import { IJiraIssueAccountSettings } from "../interfaces/settingsInterfaces"
 import ObjectsCache from "../objectsCache"
 import JiraClient from "../client/jiraClient"
 
-type InferArgs<T> = T extends (...t: [...infer Arg]) => any ? Arg : never
-type InferReturn<T> = T extends (...t: [...infer Arg]) => infer Res ? Res : never
-
-function cacheWrapper<TFunc extends (...args: any[]) => any>(func: TFunc)
-    : (...args: InferArgs<TFunc>) => InferReturn<TFunc> {
-    return (...args: InferArgs<TFunc>) => {
+function cacheWrapper<TArgs extends unknown[], TReturn>(func: (this: void, ...args: TArgs) => TReturn)
+    : (...args: TArgs) => TReturn {
+    return (...args: TArgs) => {
         const cacheKey = `api-${func.name}-${JSON.stringify(args)}`
         const cacheVal = ObjectsCache.get(cacheKey)
         if (cacheVal) {
-            return cacheVal.data
+            return cacheVal.data as TReturn
         }
         const returnValue = func(...args)
         ObjectsCache.add(cacheKey, returnValue)

@@ -100,7 +100,7 @@ export async function openOrCreateIssueNote(issueKey: string, newLeaf: PaneType 
     try {
         // A double click must not try to create the same note twice
         let pending = pendingNotes.get(issueKey)
-        if (!pending) {
+        if (pending === undefined) {
             pending = findOrCreateIssueNote(issueKey, sourcePath).finally(() => pendingNotes.delete(issueKey))
             pendingNotes.set(issueKey, pending)
         }
