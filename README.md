@@ -2,20 +2,20 @@
 ![Test Status](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/actions/workflows/ci.yaml/badge.svg)
 
 > ### 📢 Maintenance & Acknowledgement
-> This plugin was originally created and maintained by [**@marc0l92 (Marc)**](https://github.com/marc0l92), to whom the entire community is deeply grateful for his dedication and foundational work.
+> This plugin was created and maintained by [**@marc0l92 (Marc)**](https://github.com/marc0l92). Many thanks to Marc for building it and for all his work on it.
 > 
-> It is now actively maintained and updated by the **[Obsidian-jira-plugin](https://github.com/Obsidian-jira-plugin)** community team.
+> It is now maintained by the **[Obsidian-jira-plugin](https://github.com/Obsidian-jira-plugin)** community team.
 
-This plugin allows you to track the progress of [Atlassian Jira](https://www.atlassian.com/software/jira) issues from your [Obsidian.md](https://obsidian.md/) notes.
+Track the progress of [Atlassian Jira](https://www.atlassian.com/software/jira) issues from your [Obsidian](https://obsidian.md/) notes.
 
-## ✨ Features
+## Features
 
-- **Inline issues** like `JIRA:KEY-123` and Jira issue links rendered as tags, in Live Preview and reading view. This includes Jira Cloud links with `/jira/browse/`.
+- **Inline issues** like `JIRA:KEY-123` and Jira issue links, including Jira Cloud's `/jira/browse/` links, shown as tags in Live Preview and reading view.
 - **`jira-issue` blocks** with a list of issues, **`jira-search` blocks** with a JQL query as a table or list, and **`jira-count` blocks** with the number of matching issues.
 - **Columns** for standard and custom fields, plus a `NOTES` column that links your notes about an issue and can create them from a template.
 - **Several Jira accounts**: Jira Cloud (including the 2025 search API) and Jira Server / Data Center.
 - **Credentials** in the OS keychain, encrypted with a master passphrase for synced vaults, or in plain text.
-- **Your look**: Modern or Classic style, your own status colors, and dates in Obsidian's language.
+- **Appearance**: Modern or Classic style, your own status colors, and dates in Obsidian's language.
 - **Desktop and mobile**, including Android.
 - **The `$ji` API** for scripts and other plugins, e.g. Dataview or Templater.
 
@@ -31,7 +31,7 @@ If you enjoy the plugin, you can buy the current maintainers a coffee:
 ![searchResults](./assets/searchResults2.png)
 
 ## Documentation
-Check out the complete [documentation](https://obsidian-jira-plugin.github.io/obsidian-jira-issue) to start using Jira-Issue.
+The [documentation](https://obsidian-jira-plugin.github.io/obsidian-jira-issue) explains how to set up and use the plugin.
 
 ## Installation
 In Obsidian, go to `Settings > Community plugins > Browse` and search for `Jira Issue`.
@@ -40,13 +40,13 @@ In Obsidian, go to `Settings > Community plugins > Browse` and search for `Jira 
 
 ## Configuration
 
-Use the plugin settings (`Settings > Jira Issue`) to configure your Atlassian Jira connections, security preferences, and visual styling:
+In `Settings > Jira Issue` you set up your Jira accounts, choose how credentials are stored, and change how issues look:
 
-- **Security & Credential Storage:** Choose between **OS Keychain (SecretStorage)** (desktop native), **Master Passphrase (AES-256-GCM)** (encrypted for synced vaults), or **Plaintext** (`data.json`).
-- **Render Style:** Choose **Modern** (soft pastel badges, Obsidian-native) or **Classic** (legacy Bulma tags).
-- **Web Base URL:** Optional browser-facing base URL used for links rendered in notes (useful when your public web address differs from the internal API endpoint or reverse proxy).
-- **Disable Icon Fetching:** Per-account toggle to disable downloading icons and avatars from the Jira server and instead use upstream official Atlassian SVG icons.
-- **Use 2025 search api:** Account toggle for modern Jira Cloud search API compatibility (prevents HTTP 410 errors).
+- **Credential storage:** OS Keychain (SecretStorage, desktop native), a Master Passphrase (AES-256-GCM encryption, for synced vaults), or plain text in `data.json`.
+- **Render style:** Modern (soft pastel badges that match Obsidian) or Classic (the legacy Bulma tags).
+- **Web Base URL:** an optional address for the links in your notes, for when Jira's address in the browser differs from its API address, e.g. behind a reverse proxy.
+- **Disable icon fetching:** per account, use Atlassian's official SVG icons instead of downloading icons and avatars from the Jira server.
+- **Use 2025 search api:** per account, use Jira Cloud's new search API, which avoids HTTP 410 errors.
 - **Rendering:** maximum widths and overflow animation of summaries and statuses, date format, and status colors.
 - **Notes column:** folder and template for new issue notes.
 
@@ -54,7 +54,7 @@ Use the plugin settings (`Settings > Jira Issue`) to configure your Atlassian Ji
 
 ## Markdown Syntax
 
-The plugin support the following components:
+The plugin supports these components:
 
 ### 📃`jira-issue`:
 - [Documentation](https://obsidian-jira-plugin.github.io/obsidian-jira-issue/docs/components/jira-issue)
