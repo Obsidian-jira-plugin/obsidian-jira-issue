@@ -10,7 +10,7 @@ Thanks for helping with obsidian-jira-issue! This plugin is maintained by a smal
 
 ## Setup
 
-You need Node.js 20 and pnpm 9.
+You need Node.js 24 and pnpm 12. The exact pnpm version is set in `packageManager` in `package.json`; with `corepack enable`, Node picks it automatically.
 
 ```bash
 pnpm install

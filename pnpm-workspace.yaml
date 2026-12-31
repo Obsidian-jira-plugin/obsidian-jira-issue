@@ -1,0 +1,5 @@
+overrides:
+  underscore: 1.13.9
+
+allowBuilds:
+  esbuild: true
