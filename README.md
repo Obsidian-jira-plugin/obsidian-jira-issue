@@ -8,18 +8,18 @@
 
 This plugin allows you to track the progress of [Atlassian Jira](https://www.atlassian.com/software/jira) issues from your [Obsidian.md](https://obsidian.md/) notes.
 
-## 🚀 Fork enhancements
+## ✨ Features
 
-> **This fork adds Android compatibility, safer credentials, flexible Jira links, animated overflow for issue tags, configurable Render Styles, and robust Epic Link/Parent alias resolution.**
+- **Inline issues** like `JIRA:KEY-123` and Jira issue links rendered as tags, in Live Preview and reading view. This includes Jira Cloud links with `/jira/browse/`.
+- **`jira-issue` blocks** with a list of issues, **`jira-search` blocks** with a JQL query as a table or list, and **`jira-count` blocks** with the number of matching issues.
+- **Columns** for standard and custom fields, plus a `NOTES` column that links your notes about an issue and can create them from a template.
+- **Several Jira accounts**: Jira Cloud (including the 2025 search API) and Jira Server / Data Center.
+- **Credentials** in the OS keychain, encrypted with a master passphrase for synced vaults, or in plain text.
+- **Your look**: Modern or Classic style, your own status colors, and dates in Obsidian's language.
+- **Desktop and mobile**, including Android.
+- **The `$ji` API** for scripts and other plugins, e.g. Dataview or Templater.
 
-- Jira responses containing valid JSON are accepted on Android even when the `Content-Type` response header is missing or uses different casing.
-- Jira passwords and API tokens can be moved out of plain-text configuration into Obsidian secure storage, or encrypted with an AES-GCM master passphrase for cross-platform vault synchronization. Existing configurations remain in plain text until the storage method is changed explicitly.
-- Each account can define an optional **Web Base URL** when its browser-facing Jira address differs from the API host.
-- Long issue summaries and statuses stay compact and can optionally scroll to reveal their complete text in inline issues, `jira-issue` blocks, and list search results.
-- **Render Style Selector:** Switch dynamically between **Modern** (Obsidian-native pastel status badges and borders) and **Classic** (legacy Bulma tags) from `Settings > Jira Issue > Render style` with instant live workspace re-rendering.
-- **Epic Link & Parent Aliases:** Custom field columns `$Epic Link`, `$Epic Name`, `$Parent`, and `$Parent Link` in `jira-search` queries automatically fall back to Jira's modern `parent` / `epic` API objects, preserving compatibility with both legacy Jira Server and modern Jira Cloud instances.
-- Maximum widths are configurable from `Settings > Jira Issue > Rendering` and default to `20rem` for summaries and `2rem` for statuses.
-- Overflow animation is disabled by default. It can be enabled from `Settings > Jira Issue > Rendering`, only runs when text actually overflows, and respects the operating system's reduced-motion preference.
+See the [documentation](https://obsidian-jira-plugin.github.io/obsidian-jira-issue) for details and the [releases](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/releases) for what's new.
 
 If you enjoy the plugin, you can buy the current maintainers a coffee:
 
@@ -34,7 +34,7 @@ If you enjoy the plugin, you can buy the current maintainers a coffee:
 Check out the complete [documentation](https://obsidian-jira-plugin.github.io/obsidian-jira-issue) to start using Jira-Issue.
 
 ## Installation
-From the obsidian app go in `Settings > Third-party plugins > Community Plugins > Browse` and search for `jira-issue`.
+In Obsidian, go to `Settings > Community plugins > Browse` and search for `Jira Issue`.
 
 [Read more...](https://obsidian-jira-plugin.github.io/obsidian-jira-issue/docs/get-started/installation)
 
@@ -47,6 +47,8 @@ Use the plugin settings (`Settings > Jira Issue`) to configure your Atlassian Ji
 - **Web Base URL:** Optional browser-facing base URL used for links rendered in notes (useful when your public web address differs from the internal API endpoint or reverse proxy).
 - **Disable Icon Fetching:** Per-account toggle to disable downloading icons and avatars from the Jira server and instead use upstream official Atlassian SVG icons.
 - **Use 2025 search api:** Account toggle for modern Jira Cloud search API compatibility (prevents HTTP 410 errors).
+- **Rendering:** maximum widths and overflow animation of summaries and statuses, date format, and status colors.
+- **Notes column:** folder and template for new issue notes.
 
 [Read more...](https://obsidian-jira-plugin.github.io/obsidian-jira-issue/docs/get-started/basic-authentication)
 
@@ -72,7 +74,7 @@ https://my.jira-server.com/browse/BBB-333
 ````
 ```jira-search
 resolution = Unresolved AND assignee = currentUser() AND status = 'In Progress' order by priority DESC
-    ```
+```
 ````
 - Advanced example:
 ````
@@ -95,6 +97,7 @@ project = REF AND status changed to (Done, "Won't Fix", Archived, "Can't Reprodu
 
 ### 🏷️Inline issues
 - [Documentation](https://obsidian-jira-plugin.github.io/obsidian-jira-issue/docs/components/inline-issue)
+- With the **Issue url to tags** setting, links like `https://<your-jira>/browse/KEY-1` and Jira Cloud's `https://<site>.atlassian.net/jira/browse/KEY-1` are shown as tags too.
 - Example:
 ````
 With inline issue you can insert an issue like JIRA:OPEN-351 inside your text.
@@ -109,11 +112,11 @@ JIRA:-OPEN-356
 ````
 ![Inline issues](./assets/inlineIssues.png)
 
-## Contribution and Feedbacks
+## Contribution and feedback
 
-Feel free to share your experiences, feedbacks and suggestions in the by opening a GitHub issue.
+Share your experiences, feedback and ideas in [Discussions](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/discussions) or by opening an [issue](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/issues).
 
-Pull requests are welcome.
+Pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## License
 
