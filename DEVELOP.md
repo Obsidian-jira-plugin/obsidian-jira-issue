@@ -37,7 +37,7 @@ Releases are made by admins. `master` only accepts changes through pull requests
 
 1. Create a branch `release/<x.y.z>` from `master` and make sure tests pass: `pnpm run test`
 2. Bump the version: `node version-bump.mjs <x.y.z>`
-3. Commit the modified files (`manifest.json`, `package.json`, `versions.json`) and open a PR
+3. Commit the modified files (`manifest.json`, `package.json`, `versions.json`) and open a PR. Once CI passes, an admin can merge it without a second review, as long as it only changes the version.
 4. After the PR is merged, tag the merge commit on `master` and push the tag: `git tag <x.y.z> && git push origin <x.y.z>`
 5. The `Create new release on new tag` workflow builds and attaches the release assets.
 

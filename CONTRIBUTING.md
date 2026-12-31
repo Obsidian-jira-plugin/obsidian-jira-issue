@@ -54,7 +54,7 @@ Please don't report vulnerabilities in public issues, pull requests or discussio
 
 ## Releases
 
-Releases are made by admins only, through a release PR followed by a tag push. See [DEVELOP.md](DEVELOP.md#publish-new-release).
+Releases are made by admins only, through a release PR followed by a tag push. See [DEVELOP.md](DEVELOP.md#publish-new-release). A release PR that only changes the version in `manifest.json`, `package.json` and `versions.json` can be merged by an admin without a second review, because everything it releases was reviewed in its own PR. CI must still pass.
 
 ## License
 
