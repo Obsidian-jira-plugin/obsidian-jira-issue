@@ -23,12 +23,12 @@ function getIssueTrimmer(searchView: SearchView): (issue: IJiraIssue) => IJiraIs
 const MAX_WAIT_FOR_FIELD_NAMES_MS = 3000
 
 async function waitForCustomFieldNames(account: IJiraIssueAccountSettings): Promise<void> {
-    let timer: ReturnType<typeof setTimeout>
+    let timer: number
     await Promise.race([
         JiraClient.customFieldsLoaded(account).catch(() => false),
-        new Promise(resolve => { timer = setTimeout(resolve, MAX_WAIT_FOR_FIELD_NAMES_MS) }),
+        new Promise(resolve => { timer = window.setTimeout(resolve, MAX_WAIT_FOR_FIELD_NAMES_MS) }),
     ])
-    clearTimeout(timer)
+    window.clearTimeout(timer)
 }
 
 // Columns of custom fields given by name need the names loaded from Jira to find their field
@@ -240,6 +240,6 @@ export const SearchFenceRenderer = async (source: string, rootEl: HTMLElement, c
         searchView.sourcePath = ctx?.sourcePath || ''
         await renderSearchView(rootEl, searchView)
     } catch (err) {
-        RC.renderSearchError(rootEl, err, null)
+        RC.renderSearchError(rootEl, String(err), null)
     }
 }

@@ -1,7 +1,7 @@
 jest.mock('escape-string-regexp', () => (s: string) => s)
 jest.mock('../src/main', () => ({ ObsidianApp: { vault: { getConfig: jest.fn() } } }))
 jest.mock('../src/settings', () => ({
-    SettingsData: { cacheTime: '15m', colorSchema: null, showColorBand: false, showJiraLink: false, searchResultsLimit: 10, cache: { columns: [] } }
+    SettingsData: { cacheTime: '15m', colorSchema: null as EColorSchema, showColorBand: false, showJiraLink: false, searchResultsLimit: 10, cache: { columns: [] as unknown[] } }
 }))
 jest.mock('../src/api/apiBase', () => ({ getIssue: jest.fn() }))
 jest.mock('../src/client/jiraClient', () => ({
@@ -21,6 +21,7 @@ jest.mock('../src/lastGoodCache', () => ({
     },
 }))
 
+import type { EColorSchema } from '../src/interfaces/settingsInterfaces'
 import JiraClient from '../src/client/jiraClient'
 import LastGoodCache from '../src/lastGoodCache'
 import ObjectsCache from '../src/objectsCache'

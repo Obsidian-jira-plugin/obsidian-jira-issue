@@ -100,7 +100,14 @@ export interface IJiraIssue {
                 }
             }
         }
-        [k: string]: any
+        // Team-managed projects on Jira Cloud
+        epic?: {
+            id?: string
+            key?: string
+            name?: string
+            summary?: string
+        }
+        [k: string]: unknown
     }
     account: IJiraIssueAccountSettings
 }
@@ -313,29 +320,32 @@ const buildEmptyIssue = (): IJiraIssue => JSON.parse(JSON.stringify({
             worklogs: []
         }
     },
-} as IJiraIssue))
+})) as IJiraIssue
 
-function isObject(item: any): boolean {
-    return (item && typeof item === 'object' && !Array.isArray(item))
+type PlainObject = Record<string, unknown>
+
+function isObject(item: unknown): item is PlainObject {
+    return !!item && typeof item === 'object' && !Array.isArray(item)
 }
 
-function mergeDeep(target: any, ...sources: any[]): any {
+function mergeDeep(target: PlainObject, ...sources: PlainObject[]): PlainObject {
     if (!sources.length) return target
     const source = sources.shift()
 
     if (isObject(target) && isObject(source)) {
         for (const key in source) {
-            if (isObject(source[key])) {
+            const value = source[key]
+            if (isObject(value)) {
                 if (!target[key]) {
                     Object.assign(target, {
                         [key]: {}
                     })
                 }
-                mergeDeep(target[key], source[key])
+                mergeDeep(target[key] as PlainObject, value)
             } else {
-                if (source[key]) {
+                if (value) {
                     Object.assign(target, {
-                        [key]: source[key]
+                        [key]: value
                     })
                 }
             }
@@ -347,7 +357,7 @@ function mergeDeep(target: any, ...sources: any[]): any {
 
 export function toDefaultedIssue(originalIssue: IJiraIssue): IJiraIssue {
     if (originalIssue) {
-        return mergeDeep(buildEmptyIssue(), originalIssue)
+        return mergeDeep(buildEmptyIssue() as unknown as PlainObject, originalIssue as unknown as PlainObject) as unknown as IJiraIssue
     }
     return originalIssue
 }

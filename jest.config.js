@@ -6,6 +6,7 @@ module.exports = {
   verbose: true,
   collectCoverage: true,
   silent: false,
+  setupFiles: ['<rootDir>/test/jestSetup.ts'],
   moduleDirectories: [
     'node_modules',
     'src',

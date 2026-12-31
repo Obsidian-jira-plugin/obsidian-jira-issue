@@ -1,4 +1,4 @@
-jest.mock('../src/settings', () => { return { SettingsData: { accounts: [] } } })
+jest.mock('../src/settings', () => { return { SettingsData: { accounts: [] as unknown[] } } })
 
 import LastGoodCache from '../src/lastGoodCache'
 import { JIRA_DEFAULT_PRIORITY_ICON, JIRA_ISSUE_TYPE_ICON_MAP } from '../src/rendering/jiraIcons'
@@ -64,7 +64,7 @@ describe('LastGoodCache', () => {
 
     beforeEach(async () => {
         jest.useFakeTimers().setSystemTime(kFakeDateNow)
-        SettingsData.accounts = [kAccountOpen as any, kAccountBasic as any]
+        SettingsData.accounts = [kAccountOpen, kAccountBasic]
         adapter = buildFakeAdapter()
         await LastGoodCache.load(adapter as any, kFilePath)
     })
@@ -171,10 +171,10 @@ describe('LastGoodCache', () => {
         rememberIssue('AAA-123', kAccountBasic)
 
         // A new account reusing the alias and host of a removed one must not inherit its issues
-        SettingsData.accounts = [{ ...kAccountBasic, id: 'new-account' } as any]
+        SettingsData.accounts = [{ ...kAccountBasic, id: 'new-account' }]
         expect(LastGoodCache.getIssue('AAA-123')).toBeNull()
 
-        SettingsData.accounts = [{ ...kAccountBasic, alias: 'renamed', host: 'moved-host' } as any]
+        SettingsData.accounts = [{ ...kAccountBasic, alias: 'renamed', host: 'moved-host' }]
         expect(LastGoodCache.getIssue('AAA-123').data.account.alias).toEqual('renamed')
     })
 
@@ -190,7 +190,7 @@ describe('LastGoodCache', () => {
         const searchResults = { total: 1, isLast: true, names: { summary: 'Summary' }, issues: [buildIssue(kAccountBasic)], account: kAccountBasic }
         const trimIssue = (issue: any) => ({ id: issue.id, key: issue.key, fields: { summary: issue.fields.summary } }) as any
 
-        LastGoodCache.rememberSearch('project = AAA', searchResults as any, trimIssue, LastGoodCache.generation())
+        LastGoodCache.rememberSearch('project = AAA', searchResults, trimIssue, LastGoodCache.generation())
 
         const lastGood = LastGoodCache.getSearch('project = AAA')
         expect(lastGood.data).toEqual({
@@ -209,7 +209,7 @@ describe('LastGoodCache', () => {
         searchResults.issues[1].fields.issuetype.iconUrl = 'https://cdn.example.com/story.svg'
         const trimIssue = (issue: any) => ({ id: issue.id, key: issue.key, fields: { issuetype: issue.fields.issuetype, priority: issue.fields.priority } }) as any
 
-        LastGoodCache.rememberSearch('project = AAA', searchResults as any, trimIssue, LastGoodCache.generation())
+        LastGoodCache.rememberSearch('project = AAA', searchResults, trimIssue, LastGoodCache.generation())
 
         const [first, second] = LastGoodCache.getSearch('project = AAA').data.issues
         expect(first.fields.issuetype).toEqual({ name: 'Task', iconUrl: JIRA_ISSUE_TYPE_ICON_MAP.task, subtask: false })
@@ -220,7 +220,7 @@ describe('LastGoodCache', () => {
 
     test('Count keeps only the total', () => {
         const searchResults = { total: 42, issues: [buildIssue(kAccountBasic)], account: kAccountBasic }
-        LastGoodCache.rememberCount('project = AAA', searchResults as any, LastGoodCache.generation())
+        LastGoodCache.rememberCount('project = AAA', searchResults, LastGoodCache.generation())
 
         expect(LastGoodCache.getCount('project = AAA').data).toEqual({ total: 42, issues: [], account: kAccountBasic })
         expect(LastGoodCache.getSearch('project = AAA')).toBeNull()
@@ -273,13 +273,13 @@ describe('LastGoodCache', () => {
         const fields: [string, string][] = [['10623', 'Story Points'], ['10653', 'Story Points'], ['10010', 'Team']]
 
         test('are kept per account with their host and survive a reload', async () => {
-            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, LastGoodCache.generation())
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen, fields, LastGoodCache.generation())
             await LastGoodCache.flush()
 
             await reload({ [kFilePath]: adapter.files[kFilePath] })
 
-            expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toEqual(fields)
-            expect(LastGoodCache.getCustomFieldNames(kAccountBasic as any)).toBeNull()
+            expect(LastGoodCache.getCustomFieldNames(kAccountOpen)).toEqual(fields)
+            expect(LastGoodCache.getCustomFieldNames(kAccountBasic)).toBeNull()
         })
 
         test('a damaged entry in the file only gives its readable names', async () => {
@@ -295,49 +295,49 @@ describe('LastGoodCache', () => {
             }
             await reload({ [kFilePath]: JSON.stringify(file) })
 
-            expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toEqual([['10010', 'Team']])
+            expect(LastGoodCache.getCustomFieldNames(kAccountOpen)).toEqual([['10010', 'Team']])
         })
 
         test('unchanged names are not written again, in any order, and are kept however old', async () => {
-            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, LastGoodCache.generation())
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen, fields, LastGoodCache.generation())
             await LastGoodCache.flush()
             adapter.write.mockClear()
 
             jest.setSystemTime(kFakeDateNow.getTime() + 14 * 24 * 60 * 60 * 1000)
-            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, [...fields].reverse(), LastGoodCache.generation())
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen, [...fields].reverse(), LastGoodCache.generation())
             await LastGoodCache.flush()
             expect(adapter.write).not.toHaveBeenCalled()
 
             // Changed names are written
-            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, [...fields, ['10099', 'Size']], LastGoodCache.generation())
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen, [...fields, ['10099', 'Size']], LastGoodCache.generation())
             await LastGoodCache.flush()
             expect(adapter.write).toHaveBeenCalled()
 
             // Long after the last write, when other entries are dropped
             jest.setSystemTime(kFakeDateNow.getTime() + 60 * 24 * 60 * 60 * 1000)
             await reload({ [kFilePath]: adapter.files[kFilePath] })
-            expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toEqual([...fields, ['10099', 'Size']])
+            expect(LastGoodCache.getCustomFieldNames(kAccountOpen)).toEqual([...fields, ['10099', 'Size']])
         })
 
         test('saved for another host are not used', () => {
-            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, LastGoodCache.generation())
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen, fields, LastGoodCache.generation())
 
-            expect(LastGoodCache.getCustomFieldNames({ ...kAccountOpen, host: 'https://other.example.com' } as any)).toBeNull()
+            expect(LastGoodCache.getCustomFieldNames({ ...kAccountOpen, host: 'https://other.example.com' })).toBeNull()
         })
 
         test('are removed by Clear cache, and names loaded before it are not saved', async () => {
             const generationAtLoadStart = LastGoodCache.generation()
-            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, generationAtLoadStart)
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen, fields, generationAtLoadStart)
 
             await LastGoodCache.clear()
-            LastGoodCache.rememberCustomFieldNames(kAccountBasic as any, fields, generationAtLoadStart)
+            LastGoodCache.rememberCustomFieldNames(kAccountBasic, fields, generationAtLoadStart)
 
-            expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toBeNull()
-            expect(LastGoodCache.getCustomFieldNames(kAccountBasic as any)).toBeNull()
+            expect(LastGoodCache.getCustomFieldNames(kAccountOpen)).toBeNull()
+            expect(LastGoodCache.getCustomFieldNames(kAccountBasic)).toBeNull()
         })
 
         test('are not pushed out by 500 newer issues', async () => {
-            LastGoodCache.rememberCustomFieldNames(kAccountOpen as any, fields, LastGoodCache.generation())
+            LastGoodCache.rememberCustomFieldNames(kAccountOpen, fields, LastGoodCache.generation())
             for (let i = 0; i < 500; i++) {
                 jest.setSystemTime(kFakeDateNow.getTime() + 1 + i)
                 rememberIssue(`AAA-${i}`, kAccountBasic)
@@ -345,14 +345,14 @@ describe('LastGoodCache', () => {
             await LastGoodCache.flush()
 
             expect(Object.keys(JSON.parse(adapter.files[kFilePath]).entries)).toHaveLength(501)
-            expect(LastGoodCache.getCustomFieldNames(kAccountOpen as any)).toEqual(fields)
+            expect(LastGoodCache.getCustomFieldNames(kAccountOpen)).toEqual(fields)
             expect(LastGoodCache.getIssue('AAA-0')).not.toBeNull()
         })
     })
 
     test('Entries of removed accounts are dropped from the file', async () => {
         rememberIssue('AAA-123', kAccountBasic)
-        SettingsData.accounts = [kAccountOpen as any]
+        SettingsData.accounts = [kAccountOpen]
         rememberIssue('BBB-1', kAccountOpen)
 
         await LastGoodCache.flush()

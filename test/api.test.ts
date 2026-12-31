@@ -65,15 +65,15 @@ describe('API', () => {
 
             expect(await API.macro.getActiveSprint(kProject)).toEqual(kSprint)
 
-            expect(ObjectsCache.get).toBeCalledTimes(2)
+            expect(ObjectsCache.get).toHaveBeenCalledTimes(2)
             expect(ObjectsCache.get).toHaveBeenNthCalledWith(1, expect.stringMatching(new RegExp(kProject)))
             expect(ObjectsCache.get).toHaveBeenNthCalledWith(2, expect.stringMatching(new RegExp(kBoardId.toString())))
-            expect(ObjectsCache.add).toBeCalledTimes(2)
+            expect(ObjectsCache.add).toHaveBeenCalledTimes(2)
             expect(ObjectsCache.add).toHaveBeenNthCalledWith(1, expect.stringMatching(new RegExp(kProject)), [kBoard])
             expect(ObjectsCache.add).toHaveBeenNthCalledWith(2, expect.stringMatching(new RegExp(kBoardId.toString())), [kSprint])
-            expect(JiraClient.getBoards).toBeCalledTimes(1)
+            expect(JiraClient.getBoards).toHaveBeenCalledTimes(1)
             expect(JiraClient.getBoards).toHaveBeenNthCalledWith(1, kProject, { limit: 1 })
-            expect(JiraClient.getSprints).toBeCalledTimes(1)
+            expect(JiraClient.getSprints).toHaveBeenCalledTimes(1)
             expect(JiraClient.getSprints).toHaveBeenNthCalledWith(1, kBoardId, { state: ['active'], limit: 1 })
         })
         test('cached board, requested sprint', async () => {
@@ -84,13 +84,13 @@ describe('API', () => {
 
             expect(await API.macro.getActiveSprint(kProject)).toEqual(kSprint)
 
-            expect(ObjectsCache.get).toBeCalledTimes(2)
+            expect(ObjectsCache.get).toHaveBeenCalledTimes(2)
             expect(ObjectsCache.get).toHaveBeenNthCalledWith(1, expect.stringMatching(new RegExp(kProject)))
             expect(ObjectsCache.get).toHaveBeenNthCalledWith(2, expect.stringMatching(new RegExp(kBoardId.toString())))
-            expect(ObjectsCache.add).toBeCalledTimes(1)
+            expect(ObjectsCache.add).toHaveBeenCalledTimes(1)
             expect(ObjectsCache.add).toHaveBeenNthCalledWith(1, expect.stringMatching(new RegExp(kBoardId.toString())), [kSprint])
-            expect(JiraClient.getBoards).not.toBeCalled()
-            expect(JiraClient.getSprints).toBeCalledTimes(1)
+            expect(JiraClient.getBoards).not.toHaveBeenCalled()
+            expect(JiraClient.getSprints).toHaveBeenCalledTimes(1)
             expect(JiraClient.getSprints).toHaveBeenNthCalledWith(1, kBoardId, { limit: 1, state: ["active"] })
         })
         test('cached board, cached sprint', async () => {
@@ -100,12 +100,12 @@ describe('API', () => {
 
             expect(await API.macro.getActiveSprint(kProject)).toEqual(kSprint)
 
-            expect(ObjectsCache.get).toBeCalledTimes(2)
+            expect(ObjectsCache.get).toHaveBeenCalledTimes(2)
             expect(ObjectsCache.get).toHaveBeenNthCalledWith(1, expect.stringMatching(new RegExp(kProject)))
             expect(ObjectsCache.get).toHaveBeenNthCalledWith(2, expect.stringMatching(new RegExp(kBoardId.toString())))
-            expect(ObjectsCache.add).not.toBeCalled()
-            expect(JiraClient.getBoards).not.toBeCalled()
-            expect(JiraClient.getSprints).not.toBeCalled()
+            expect(ObjectsCache.add).not.toHaveBeenCalled()
+            expect(JiraClient.getBoards).not.toHaveBeenCalled()
+            expect(JiraClient.getSprints).not.toHaveBeenCalled()
         })
         test('board not found', async () => {
             (ObjectsCache.get as jest.Mock).mockReturnValueOnce(null);
@@ -113,13 +113,13 @@ describe('API', () => {
 
             expect(await API.macro.getActiveSprint(kProject)).toEqual(null)
 
-            expect(ObjectsCache.get).toBeCalledTimes(1)
+            expect(ObjectsCache.get).toHaveBeenCalledTimes(1)
             expect(ObjectsCache.get).toHaveBeenNthCalledWith(1, expect.stringMatching(new RegExp(kProject)))
-            expect(ObjectsCache.add).toBeCalledTimes(1)
+            expect(ObjectsCache.add).toHaveBeenCalledTimes(1)
             expect(ObjectsCache.add).toHaveBeenNthCalledWith(1, expect.stringMatching(new RegExp(kProject)), [])
-            expect(JiraClient.getBoards).toBeCalledTimes(1)
+            expect(JiraClient.getBoards).toHaveBeenCalledTimes(1)
             expect(JiraClient.getBoards).toHaveBeenNthCalledWith(1, kProject, { limit: 1 })
-            expect(JiraClient.getSprints).not.toBeCalled()
+            expect(JiraClient.getSprints).not.toHaveBeenCalled()
         })
         test('board found, sprint not found', async () => {
             (ObjectsCache.get as jest.Mock).mockReturnValueOnce(null).mockReturnValueOnce(null);
@@ -128,15 +128,15 @@ describe('API', () => {
 
             expect(await API.macro.getActiveSprint(kProject)).toEqual(null)
 
-            expect(ObjectsCache.get).toBeCalledTimes(2)
+            expect(ObjectsCache.get).toHaveBeenCalledTimes(2)
             expect(ObjectsCache.get).toHaveBeenNthCalledWith(1, expect.stringMatching(new RegExp(kProject)))
             expect(ObjectsCache.get).toHaveBeenNthCalledWith(2, expect.stringMatching(new RegExp(kBoardId.toString())))
-            expect(ObjectsCache.add).toBeCalledTimes(2)
+            expect(ObjectsCache.add).toHaveBeenCalledTimes(2)
             expect(ObjectsCache.add).toHaveBeenNthCalledWith(1, expect.stringMatching(new RegExp(kProject)), [kBoard])
             expect(ObjectsCache.add).toHaveBeenNthCalledWith(2, expect.stringMatching(new RegExp(kBoardId.toString())), [])
-            expect(JiraClient.getBoards).toBeCalledTimes(1)
+            expect(JiraClient.getBoards).toHaveBeenCalledTimes(1)
             expect(JiraClient.getBoards).toHaveBeenNthCalledWith(1, kProject, { limit: 1 })
-            expect(JiraClient.getSprints).toBeCalledTimes(1)
+            expect(JiraClient.getSprints).toHaveBeenCalledTimes(1)
             expect(JiraClient.getSprints).toHaveBeenNthCalledWith(1, kBoardId, { state: ['active'], limit: 1 })
         })
     })

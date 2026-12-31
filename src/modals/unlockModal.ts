@@ -1,10 +1,10 @@
 import { App, Modal, Setting } from 'obsidian'
 
 export class UnlockModal extends Modal {
-    private _onSubmit: (passphrase: string) => void
+    private _onSubmit: (passphrase: string) => void | Promise<void>
     private _passphrase = ''
 
-    constructor(app: App, onSubmit: (passphrase: string) => void) {
+    constructor(app: App, onSubmit: (passphrase: string) => void | Promise<void>) {
         super(app)
         this._onSubmit = onSubmit
     }
@@ -24,7 +24,7 @@ export class UnlockModal extends Modal {
                 if (e.key === 'Enter') {
                     e.preventDefault()
                     this.close()
-                    this._onSubmit(this._passphrase)
+                    void this._onSubmit(this._passphrase)
                 }
             })
         })
@@ -35,7 +35,7 @@ export class UnlockModal extends Modal {
                 .setCta()
                 .onClick(() => {
                     this.close()
-                    this._onSubmit(this._passphrase)
+                    void this._onSubmit(this._passphrase)
                 })
         )
     }

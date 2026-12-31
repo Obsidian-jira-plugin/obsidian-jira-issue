@@ -1,6 +1,6 @@
 jest.mock('../src/settings', () => { return { SettingsData: { cacheTime: '15m' } } })
 
-import moment from 'moment'
+import { moment } from '../src/moment'
 import ObjectsCache from '../src/objectsCache'
 import { SettingsData } from '../src/settings'
 

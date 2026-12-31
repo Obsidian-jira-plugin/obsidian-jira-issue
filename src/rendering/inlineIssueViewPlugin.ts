@@ -1,4 +1,4 @@
-import { RangeSet, StateEffect } from "@codemirror/state"
+import { StateEffect } from "@codemirror/state"
 import { Decoration, DecorationSet, EditorView, MatchDecorator, PluginSpec, PluginValue, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view"
 import { editorLivePreviewField } from "obsidian"
 import JiraClient from "../client/jiraClient"
@@ -141,12 +141,12 @@ export function buildViewPluginClass(matchDecorator: IMatchDecoratorRef) {
         decorators: DecorationSet
 
         constructor(view: EditorView) {
-            this.decorators = matchDecorator.ref ? matchDecorator.ref.createDeco(view) : RangeSet.empty
+            this.decorators = matchDecorator.ref ? matchDecorator.ref.createDeco(view) : Decoration.none
         }
 
         update(update: ViewUpdate): void {
             if (!matchDecorator.ref) {
-                this.decorators = RangeSet.empty
+                this.decorators = Decoration.none
                 return
             }
 
@@ -209,7 +209,7 @@ export class ViewPluginManager {
         buildMatchDecorators()
     }
 
-    getViewPlugins(): ViewPlugin<any>[] {
+    getViewPlugins(): ViewPlugin<PluginValue>[] {
         return this._viewPlugins
     }
 }

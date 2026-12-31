@@ -1,5 +1,5 @@
 jest.mock('../src/settings', () => {
-    return { SettingsData: { accounts: [] } }
+    return { SettingsData: { accounts: [] as unknown[] } }
 })
 
 import { SettingsData } from '../src/settings'

@@ -27,4 +27,4 @@ export const normalizePath = (path: string) => {
     return normalized === '' ? '/' : normalized
 }
 // Obsidian exports the moment it ships, the npm package in the tests
-export { default as moment } from 'moment'
+export const moment = jest.requireActual<typeof import('moment')>('moment')

@@ -31,7 +31,9 @@ export default class JiraIssuePlugin extends Plugin {
         await this._settingTab.loadSettings()
         const pluginDir = this.manifest.dir || `${this.app.vault.configDir}/plugins/${this.manifest.id}`
         await LastGoodCache.load(this.app.vault.adapter, `${pluginDir}/issues-cache.json`)
-        applyOverflowWidths(document, SettingsData.issueSummaryMaxWidthRem, SettingsData.issueStatusMaxWidthRem)
+        // The main window's document
+        const mainDocument = this.app.workspace.containerEl.doc
+        applyOverflowWidths(mainDocument, SettingsData.issueSummaryMaxWidthRem, SettingsData.issueStatusMaxWidthRem)
         this.addSettingTab(this._settingTab)
         void JiraClient.updateCustomFieldsCache()
         // Load icons
@@ -63,18 +65,13 @@ export default class JiraIssuePlugin extends Plugin {
                 void JiraClient.updateCustomFieldsCache()
             }
             this._inlineIssueViewPlugin.update()
-            applyOverflowWidths(document, SettingsData.issueSummaryMaxWidthRem, SettingsData.issueStatusMaxWidthRem)
+            applyOverflowWidths(mainDocument, SettingsData.issueSummaryMaxWidthRem, SettingsData.issueStatusMaxWidthRem)
         })
 
         const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-        const reducedMotionListener = () => scheduleAllOverflowElementsRefresh(document)
-        if (typeof reducedMotionQuery.addEventListener === 'function') {
-            reducedMotionQuery.addEventListener('change', reducedMotionListener)
-            this.register(() => reducedMotionQuery.removeEventListener('change', reducedMotionListener))
-        } else {
-            reducedMotionQuery.addListener(reducedMotionListener)
-            this.register(() => reducedMotionQuery.removeListener(reducedMotionListener))
-        }
+        const reducedMotionListener = () => scheduleAllOverflowElementsRefresh(mainDocument)
+        reducedMotionQuery.addEventListener('change', reducedMotionListener)
+        this.register(() => reducedMotionQuery.removeEventListener('change', reducedMotionListener))
 
         // Commands
         this.addCommand({
@@ -114,7 +111,7 @@ export default class JiraIssuePlugin extends Plugin {
 
     onunload() {
         void LastGoodCache.flush()
-        stopAllOverflowElements(document)
+        stopAllOverflowElements(this.app.workspace.containerEl.doc)
         this._settingTab = null
         this._columnsSuggest = null
         this._inlineIssueViewPlugin = null

@@ -218,7 +218,7 @@ export function scheduleOverflowElementRefresh(element: HTMLElement): void {
     }
 }
 
-export function refreshAllOverflowElements(root: ParentNode = document): void {
+export function refreshAllOverflowElements(root: ParentNode): void {
     stopTrackingDisconnectedElements()
     if (!SettingsData.animateOverflowingText) {
         root.querySelectorAll<HTMLElement>(OVERFLOW_TAG_SELECTOR).forEach(stopOverflowElementTracking)
@@ -237,7 +237,7 @@ export function refreshAllOverflowElements(root: ParentNode = document): void {
         .forEach(startOverflowAnimation)
 }
 
-export function scheduleAllOverflowElementsRefresh(root: ParentNode = document): void {
+export function scheduleAllOverflowElementsRefresh(root: ParentNode): void {
     const ownerWindow = getOwnerWindow(root)
     if (!ownerWindow) {
         refreshAllOverflowElements(root)
@@ -275,7 +275,7 @@ export function applyOverflowWidths(root: ParentNode, summaryWidthRem: number, s
     lastAppliedAnimationEnabled = animationEnabled
 }
 
-export function stopAllOverflowElements(root: ParentNode = document): void {
+export function stopAllOverflowElements(root: ParentNode): void {
     scheduledRootRefreshes.forEach((frameId, ownerWindow) => ownerWindow.cancelAnimationFrame(frameId))
     scheduledRootRefreshes.clear()
     if (cleanupIntervalId !== null) {

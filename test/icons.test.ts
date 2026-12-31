@@ -5,7 +5,7 @@ describe('Icons', () => {
     test('Icons setup', () => {
         const addIconMock = jest.spyOn(obsidian, 'addIcon')
         setupIcons()
-        expect(addIconMock).toBeCalledTimes(6)
+        expect(addIconMock).toHaveBeenCalledTimes(6)
     })
 
     afterEach(() => {
