@@ -3,22 +3,22 @@ sidebar_position: 3
 ---
 # Search default columns
 
-This section allows to define the default columns to show with the [jira-search component](/docs/configuration/search-default-columns).
+This section defines the default columns of the [jira-search component](/docs/components/jira-search).
 
-- Select from the drop down menu the column to display
+- Select the column to display from the drop-down menu
 - Choose if you want the column to be displayed in compact ![compact-icon](/img/compact-icon.png) or extended ![extended-icon](/img/extended-icon.png) mode
 - Sort the columns in the table using the up and down buttons ![up-down-icon](/img/up-down-icon.png)
 - Delete the columns using the delete button ![delete-icon](/img/delete-icon.png)
-- The button `Add column` allows to insert a new column that can be then configure
-- The button `Reset columns` restores the default columns configuration
+- The `Add Column` button inserts a new column that you can then configure
+- The `Reset columns` button restores the default column configuration
 
 :::caution
-It is not possible to add custom fields columns from this view at the moment.
+Custom field columns can't be added from this view at the moment.
 :::
 
 ## Default columns configuration
 
-The default columns configuration is hardcoded in the plugin code, and it is applied when the button `Reset columns` is pressed.
+The default column configuration is hardcoded in the plugin. Pressing `Reset columns` applies it.
 
 | Column Name | Compact |
 |-|-|

@@ -4,23 +4,23 @@ sidebar_position: 1
 # Introduction
 
 :::info Acknowledgement & Maintenance
-This plugin was originally created and maintained by [**@marc0l92 (Marc)**](https://github.com/marc0l92), to whom the entire Obsidian and Jira community is deeply grateful for his dedication and foundational work.
+This plugin was created and maintained by [**@marc0l92 (Marc)**](https://github.com/marc0l92). Many thanks to Marc for building it and for all his work on it.
 
-The project is now actively maintained and developed by the **[Obsidian-jira-plugin](https://github.com/Obsidian-jira-plugin)** community team.
+It is now maintained by the **[Obsidian-jira-plugin](https://github.com/Obsidian-jira-plugin)** community team.
 :::
 
 ## Why this plugin?
-As developers and knowledge workers, we work every day on many topics that we love to record and document in our notes.
+Developers and other knowledge workers deal with many topics every day and like to keep notes about them.
 
-Obsidian.md is a powerful note-taking app that fits a modern knowledge workflow. With this plugin, you can connect your notes directly with [Atlassian Jira](https://www.atlassian.com/software/jira) issues: monitor issue statuses, embed search results and dashboards, and link user stories seamlessly.
+Obsidian.md is a note-taking app. This plugin connects your notes with [Atlassian Jira](https://www.atlassian.com/software/jira) issues: you can follow issue statuses, embed search results and dashboards, and link user stories.
 
-The plugin provides a clean, native integration inspired by Jira and Confluence, supporting modern styling, secure credential storage, offline fallback icons, and flexible link routing.
+Its look is inspired by Jira and Confluence. It stores credentials securely, has fallback icons for offline use, and lets you choose the address that links point to.
 
 ## Who is this plugin for?
 
-This plugin is meant to be used by people that work with Atlassian Jira and takes note using Obsidian.md.
+This plugin is for people who work with Atlassian Jira and take notes in Obsidian.md.
 
-The plugin is quite general purpose and can be used by people in any role:
+It is general purpose and useful in any role:
 - Developers
 - Quality Assurance
 - Product Owner
@@ -31,7 +31,7 @@ The plugin is quite general purpose and can be used by people in any role:
 
 ## How to use this plugin?
 
-If you are used to the other community plugin of Obsidian.md you will find this plugin quite easy to use. Here the first step you can take to get started:
+If you have used other Obsidian.md community plugins, you will find this one easy to use. To get started:
 - [Install the plugin](/docs/get-started/installation)
 - [Configure your authentication credentials](/docs/get-started/basic-authentication)
-- [Add in your note your first Jira reference](/docs/get-started/basic-usage)
+- [Add your first Jira reference to a note](/docs/get-started/basic-usage)

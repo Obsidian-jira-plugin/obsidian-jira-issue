@@ -3,14 +3,14 @@ sidebar_position: 2
 ---
 # Installation
 
-The installation of the plugin is standard and it is the same as all the other community plugins.
+You install this plugin like any other community plugin.
 
 ## Automatic installation
 
-- Access the options of your Obsidian.md installation
+- Open the Obsidian.md settings
 - Go to the _Community plugins_ tab
 - Make sure the _Restricted Mode_ is disabled
-- Click on the button to Browse the Community plugins
+- Click the button to browse the community plugins
 - Search for `Jira Issue`
 - Install the plugin
 - Enable the plugin
@@ -18,13 +18,13 @@ The installation of the plugin is standard and it is the same as all the other c
 
 ## Manual installation
 
-- Access the [GitHub releases page](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/releases)
-- Download from the latest release the 3 files:
+- Open the [GitHub releases page](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/releases)
+- Download these 3 files from the latest release:
     - `main.js`
     - `manifest.json`
     - `styles.css`
-- Access to the folder of your Obsidian.md vault
+- Open the folder of your Obsidian.md vault
 - Browse to the folder `.obsidian\plugins`
-    - This folder may be hidden in some operating systems
+    - This folder may be hidden on some operating systems
 - Create the folder `obsidian-jira-issue`
-- Move the 3 downloaded files in the folder `obsidian-jira-issue`
+- Move the 3 downloaded files into the folder `obsidian-jira-issue`

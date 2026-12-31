@@ -3,14 +3,14 @@ sidebar_position: 1
 ---
 # API Introduction
 
-The plugin exposes some API that can be used by other plugins that provide JavaScript access.
+The plugin exposes an API that other plugins with JavaScript access can use.
 
-Some of the plugin that are compatible with those API are:
+Compatible plugins include:
 - [Dataview](https://github.com/blacksmithgu/obsidian-dataview)
 - [Templater](https://github.com/SilentVoid13/Templater)
 - [Obsidian Chart](https://github.com/phibr0/obsidian-charts)
 
-It is possible to access the API using the plugin reference
+You can access the API through the plugin reference
 ```js
 this.app.plugins.plugins['obsidian-jira-issue'].api
 ```
@@ -23,12 +23,12 @@ $ji
 
 ## API Categories
 
-The API are divided in few categories to help the navigation.
+The API is divided into categories to make it easier to navigate.
 
 ### API Category - [Base](/docs/api/api-base)
-This category contains all the functions to directly access the Jira API.
+This category contains all the functions that access the Jira API directly.
 
-The responses are cached in order to reduce the network load.
+Responses are cached to reduce network load.
 
 - [`$ji.base.getIssue(issueKey: string, options: { fields?: string[], account?: IJiraIssueAccountSettings } = {})`](/docs/api/api-base#getIssue)
 - [`$ji.base.getSearchResults(query: string, options: { limit?: number, offset?: number, fields?: string[], account?: IJiraIssueAccountSettings } = {})`](/docs/api/api-base#getSearchResults)
@@ -40,11 +40,11 @@ The responses are cached in order to reduce the network load.
 - [`$ji.base.getLoggedUser(account: IJiraIssueAccountSettings = null)`](/docs/api/api-base#getLoggedUser)
 
 ### API Category - [Defaulted](/docs/api/api-defaulted)
-This category contains few functions to directly access the Jira API.
+This category contains a few functions that access the Jira API directly.
 
-The difference with the [Base](#api-category---base) section is the format of the response where all the fields have been set to a default value in case the Jira API call replied with some missing data. This type of API allows you to simplify the data access because you don't need to check if the fields exists.
+The difference from the [Base](#api-category---base) section is the format of the response: every field is set to a default value when the Jira API response is missing data. This makes the data easier to access, because you don't need to check whether the fields exist.
 
-The responses are cached in order to reduce the network load.
+Responses are cached to reduce network load.
 
 
 - [`$ji.defaulted.getIssue(issueKey: string, options: { fields?: string[], account?: IJiraIssueAccountSettings } = {})`](/docs/api/api-defaulted#getIssue)
@@ -52,11 +52,11 @@ The responses are cached in order to reduce the network load.
 
 ### API Category - [Macro](/docs/api/api-macro)
 
-This category contains functions that perform few Jira API call to get some advanced information. This category is designed to help the user access some data with few steps.
+This category contains functions that make a few Jira API calls to get more advanced information. They help you get to some data in a few steps.
 
-Please open an Issue on GitHub to request more of this functions.
+To request more of these functions, open an issue on GitHub.
 
-The responses are cached in order to reduce the network load.
+Responses are cached to reduce network load.
 
 - [`$ji.macro.getActiveSprint(projectKeyOrId: string)`](/docs/api/api-macro#getActiveSprint)
 - [`$ji.macro.getActiveSprintName(projectKeyOrId: string)`](/docs/api/api-macro#getActiveSprintName)
@@ -75,7 +75,7 @@ This category contains functions to generate charts using the community plugin [
 
 ### API Category - [Account](/docs/api/api-account)
 
-This category contains functions to access the accounts data stored in the Obsidian settings of this plugin.
+This category contains functions to access the account data stored in this plugin's settings in Obsidian.
 
 - [`$ji.account.getAccountByAlias(alias: string)`](/docs/api/api-account#getAccountByAlias)
 - [`$ji.account.getAccountByHost(host: string)`](/docs/api/api-account#getAccountByHost)

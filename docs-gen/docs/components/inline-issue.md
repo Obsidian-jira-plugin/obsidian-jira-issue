@@ -3,9 +3,9 @@ sidebar_position: 4
 ---
 # Inline Issue
 
-Inline issues can be used insert a reference to a Jira issue inline with your note's text, without creating a dedicated fence block.
+Inline issues insert a reference to a Jira issue into the text of your note, without a dedicated fence block.
 
-They can be added inside paragraphs, titles, bullet points list, checkbox lists, fence blocks.
+You can add them inside paragraphs, headings, bullet lists, checkbox lists and fence blocks.
 
 Example:
 
@@ -26,31 +26,31 @@ JIRA:-OPEN-356
 
 ## How to use it
 
-An inline issue is rendered when the plugin detects in the note an "inline issue prefix" followed by an issue key.
+The plugin renders an inline issue when it finds the "inline issue prefix" followed by an issue key in the note.
 
-The default value for the prefix is `JIRA:` and it can be changed in the configuration.
+The default prefix is `JIRA:`. You can change it in the configuration.
 [See more](/docs/configuration/rendering#inline-issue-prefix)
 
-It is possible to render an issue tag by only putting the URL to the issue on your Jira server.
+The plugin can also render an issue tag from just the URL of the issue on your Jira server.
 
 Example:
 ```
 https://my-project.jira.com/browse/ABCD-1234
 ```
 
-This feature can be activated in the plugin settings. [See more](/docs/configuration/rendering#issue-url-to-tag)
+You can turn this on in the plugin settings. [See more](/docs/configuration/rendering#issue-url-to-tag)
 
 ### Compact mode
 
-An inline issue will be rendered showing the:
+An inline issue shows its:
 - Type icon
 - Key
 - Summary
 - Status
 
-Another rendering option is the compact mode that hides the summary in order to have a shorter tag that will take less spaces in the note.
+Compact mode hides the summary, so the tag is shorter and takes less space in the note.
 
-The compact mode can be activated by putting a `-` symbol between the prefix and the issue key.
+To use compact mode, put a `-` symbol between the prefix and the issue key.
 
 Example:
 
@@ -59,7 +59,7 @@ Non compact mode: JIRA:AAA-123
 Compact mode: JIRA:-AAA-123
 ```
 
-The compact mode for URL can be enabled putting a `-` before the URL.
+For URLs, put a `-` before the URL.
 
 Example:
 ```
@@ -69,12 +69,12 @@ Compact mode: -https://my-project.jira.com/browse/ABCD-1234
 
 ### Overflow & Animated Scrolling
 
-To ensure inline tags fit smoothly into sentences, bullet points, and tables without breaking layouts:
-- Summaries and statuses exceeding the configured maximum width (e.g. `20rem` for summaries, `2rem` for statuses) stay on a single compact line.
+So that inline tags fit into sentences, bullet points and tables without breaking the layout:
+- Summaries and statuses longer than the configured maximum width (e.g. `20rem` for summaries, `2rem` for statuses) stay on a single line.
 - When `Animate overflowing text` is enabled, overflowing text scrolls horizontally to reveal the complete summary or status.
-- The full summary and status are also always accessible via tooltip.
+- The tooltip always shows the full summary and status.
 - The animation is disabled by default. It also remains disabled when your operating system has *Reduced Motion* enabled, leaving text truncated with an ellipsis (`...`).
 
 ### Account Color Bands
 
-When multiple Jira accounts are configured and `Show color band` is enabled, each inline issue tag displays a subtle vertical color stripe on its left edge matching the account's configured accent color.
+When multiple Jira accounts are configured and `Show color band` is enabled, each inline issue tag has a vertical stripe on its left edge in the account's configured accent color.

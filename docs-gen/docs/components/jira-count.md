@@ -3,11 +3,11 @@ sidebar_position: 3
 ---
 # Jira Count
 
-This fence component allows to insert a counter of the issues found as result of a jira query.
+This fence component inserts a count of the issues that a Jira query finds.
 
 ![jira-count1](/img/jira-count1.png)
 
-This component may be used to monitor the progress of a project or to display statistics on a dashboard note.
+Use it to monitor the progress of a project or to show statistics on a dashboard note.
 
 With **Use 2025 search api** enabled for the account, the counter shows Jira Cloud's approximate count, which can lag behind recent changes for a short time.
 
@@ -20,7 +20,7 @@ project = REF AND status changed to (Done, "Won't Fix", Archived, "Can't Reprodu
 
 ## Advanced usage
 
-It is possible to specify additional attribute to this component
+The component accepts these additional attributes:
 
 | Keyword | Description | Default | Values |
 | :- | :- | :- | :- |

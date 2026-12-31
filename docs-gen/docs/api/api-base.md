@@ -3,14 +3,14 @@ sidebar_position: 2
 ---
 # API Base
 
-This category contains all the functions to directly access the Jira API. You can find all the api description at the [official documentation page](https://developer.atlassian.com/cloud/jira/platform/rest).
+This category contains all the functions that access the Jira API directly. The Jira API itself is described in the [official documentation](https://developer.atlassian.com/cloud/jira/platform/rest).
 
-The responses are cached in order to reduce the network load. You can clean the cache using [dedicated api](/docs/api/api-util#clearCache) or the [command](/docs/components/commands#clear-cache).
+Responses are cached to reduce network load. You can clear the cache with the [dedicated API](/docs/api/api-util#clearCache) or the [command](/docs/components/commands#clear-cache).
 
 ## getIssue {#getIssue}
 - `$ji.base.getIssue(issueKey: string, options: { fields?: string[], account?: IJiraIssueAccountSettings } = {})`
 
-Retrieve all details related to an issue based on the key. Use the parameter `options.fields` to specify the list of fields you need, in order to reduce the Jira and network load.
+Retrieve all details of an issue by its key. To reduce Jira and network load, use the parameter `options.fields` to list only the fields you need.
 
 | Parameter | Required | Type | Default value | Description |
 |-|-|-|-|-|
@@ -28,14 +28,14 @@ Execute a JQL query to get all the matching issues.
 | Parameter | Required | Type | Default value | Description |
 |-|-|-|-|-|
 | query | True | `string` | - | JQL query to find the issues |
-| options.limit | False | `number > 0` | Configured in Settings | Maximum number of issue to extract |
+| options.limit | False | `number > 0` | Configured in Settings | Maximum number of issues to extract |
 | options.offset | False | `number >= 0` | 0 | Number of matching issues to skip, to get the next pages. Rounded down to a whole number; `Infinity` is refused |
 | options.fields | False | `string[]` | Most of the fields | List of fields to retrieve |
 | options.account | False | `IJiraIssueAccountSettings` | Automatically detect | Jira account to use. Use the [util api](/docs/api/api-util) to retrieve an account object. |
 
 Return value type: [`Promise<IJiraSearchResults>`](https://github.com/Obsidian-jira-plugin/obsidian-jira-issue/blob/master/src/interfaces/issueInterfaces.ts)
 
-With **Use 2025 search api** enabled for the account, Jira doesn't return `total` in the search results. Use [getSearchCount](#getSearchCount) to get the number of matching issues. This API has no offset of its own, so `options.offset` is reached by skipping that many issues in pages that contain only the key, before the requested page is fetched. A large offset takes several light requests, about one per 5000 skipped issues.
+With **Use 2025 search api** enabled for the account, Jira doesn't return `total` in the search results. Use [getSearchCount](#getSearchCount) to get the number of matching issues. This API has no offset of its own. To reach `options.offset`, the plugin first skips that many issues in pages that contain only the issue keys, then fetches the requested page. A large offset takes several light requests, about one per 5000 skipped issues.
 
 Jira may return fewer issues than `options.limit`. To get the next page, increase the offset by the number of issues returned (`searchResults.issues.length`), not by the limit. With the 2025 search API, an offset past the last matching issue gives no issues and `isLast: true`. Without it, compare the offset with `total` instead, as `isLast` isn't set.
 
@@ -56,10 +56,10 @@ Return value type: `Promise<number>`
 ## getDevStatus {#getDevStatus}
 - `$ji.base.getDevStatus(issueId: string, options: { account?: IJiraIssueAccountSettings } = {})`
 
-Retrieve the pull requests open/merged/declined related to a user story.
+Retrieve the open, merged and declined pull requests linked to a user story.
 
-This API works only if the version control software has been connected to your Jira account using OAuth2.
-To check your the list of Authorized Application go to [`Profile > Tools > View OAuth Access Tokens`](https://community.atlassian.com/t5/Jira-questions/Where-does-JIRA-s-Authorized-Application-s-list-information/qaq-p/602471).
+This API works only if your version control software is connected to your Jira account through OAuth2.
+To check the list of authorized applications, go to [`Profile > Tools > View OAuth Access Tokens`](https://community.atlassian.com/t5/Jira-questions/Where-does-JIRA-s-Authorized-Application-s-list-information/qaq-p/602471).
 
 | Parameter | Required | Type | Default value | Description |
 |-|-|-|-|-|
@@ -71,7 +71,7 @@ Return value type: [`Promise<IJiraDevStatus>`](https://github.com/Obsidian-jira-
 ## getBoards {#getBoards}
 - `$ji.base.getBoards(projectKeyOrId: string, options: { limit?: number, offset?: number, account?: IJiraIssueAccountSettings } = {})`
 
-Retrieve list of boards associated to a project.
+Retrieve the list of boards associated with a project.
 
 | Parameter | Required | Type | Default value | Description |
 |-|-|-|-|-|
@@ -96,7 +96,7 @@ Return value type: [`Promise<IJiraSprint>`](https://github.com/Obsidian-jira-plu
 ## getSprints {#getSprints}
 - `$ji.base.getSprints(boardId: number, options: { limit?: number, offset?: number, state?: ESprintState[], account?: IJiraIssueAccountSettings } = {})`
 
-Retrieve list of sprints associated to a board.
+Retrieve the list of sprints associated with a board.
 
 | Parameter | Required | Type | Default value | Description |
 |-|-|-|-|-|
@@ -109,7 +109,7 @@ Return value type: [`Promise<IJiraSprint[]>`](https://github.com/Obsidian-jira-p
 ## getLoggedUser {#getLoggedUser}
 - `$ji.base.getLoggedUser(account: IJiraIssueAccountSettings = null)`
 
-Retrieve information related to the user associated to the credentials configured in the plugin settings.
+Retrieve information about the user whose credentials are configured in the plugin settings.
 
 | Parameter | Required | Type | Default value | Description |
 |-|-|-|-|-|

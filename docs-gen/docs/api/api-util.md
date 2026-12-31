@@ -6,7 +6,7 @@ sidebar_position: 6
 ## clearCache {#clearCache}
 - `$ji.util.clearCache()`
 
-Clear cache related to Jira requests. The cache retention time can be configured in the [plugin settings](/docs/configuration/advanced#cache-time).
+Clear the cache of Jira requests. The cache retention time can be configured in the [plugin settings](/docs/configuration/advanced#cache-time).
 
 ## parseSearchView {#parseSearchView}
 - `$ji.util.parseSearchView(text: string)`
@@ -21,7 +21,7 @@ Returns a plain object:
 - `account`: the account object, as returned by [`$ji.account.getAccountByAlias`](/docs/api/api-account#getAccountByAlias), `null` when omitted
 - `label`: a string, `null` when omitted
 
-An unknown custom field column (`$Typo`) is only rejected once the custom field names are loaded, so right after startup or offline it passes.
+An unknown custom field column (`$Typo`) is only rejected once the custom field names are loaded, so it passes right after startup or when offline.
 
 Example:
 ```js

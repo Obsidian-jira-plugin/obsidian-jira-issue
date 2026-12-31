@@ -3,12 +3,12 @@ sidebar_position: 2
 ---
 # Jira Search
 
-This fence component allows to insert a table that displays the results of a Jira query.
-The syntax to write the query is described in the official JQL Documentation.
+This fence component inserts a table with the results of a Jira query.
+Write the query in JQL, as described in the official JQL documentation.
 
 ## Basic usage
 
-The basic usage of this block is to put the query directly in the fence. Example:
+In the simplest case, put the query directly in the fence. Example:
 
 ````
 ```jira-search
@@ -16,11 +16,11 @@ resolution = Unresolved AND assignee = currentUser() AND status = 'In Progress' 
 ```
 ````
 
-The columns displayed in the table can be configured in the settings. [See more](/docs/configuration/search-default-columns)
+You can configure the table columns in the settings. [See more](/docs/configuration/search-default-columns)
 
 ## Advanced usage
 
-It is possible to describe in each jira-search fence how the search results are rendered using the following keyworkds:
+Each jira-search fence can set how its results are rendered with these keywords:
 
 | Keyword | Description | Default | Values |
 | :- | :- | :- | :- |
@@ -44,7 +44,7 @@ account: Default
 
 ## Standard fields
 
-The plugin is able to render as columns the following Jira standard fields:
+The plugin can show these Jira standard fields as columns:
 
 ```
 KEY, SUMMARY, DESCRIPTION, TYPE, CREATED, UPDATED, REPORTER, ASSIGNEE, PRIORITY, STATUS, DUE_DATE,
@@ -54,8 +54,8 @@ TIME_ESTIMATE, TIME_ORIGINAL_ESTIMATE, TIME_SPENT, AGGREGATE_PROGRESS, PROGRESS,
 DEV_STATUS
 ```
 
-- Columns names are case insensitive
-- If the column starts with `-`, the compact mode is used
+- Column names are case insensitive
+- A column that starts with `-` uses compact mode
 
 Example:
 ````
@@ -68,7 +68,7 @@ columns: key, -key, type, -type, reporter, -reporter, created, -created
 
 ## Custom fields & Epic / Parent Aliases
 
-Jira non-standard fields (a.k.a. custom fields) can be inserted using the `$` symbol, specifying either the custom field name or ID number.
+To insert Jira non-standard fields (custom fields), use the `$` symbol followed by the custom field name or ID number.
 
 Example:
 ````
@@ -86,7 +86,7 @@ To pick a field, use its id instead of the name, e.g. `$10653`. The column sugge
 
 ### Built-in Epic & Parent Aliases
 
-To provide universal compatibility across both Jira Cloud and Jira Server / Data Center, the plugin features smart alias resolution for Epic and Parent relationships:
+The plugin has aliases for Epic and Parent relationships that work on both Jira Cloud and Jira Server / Data Center:
 
 | Alias | Description | Resolution Strategy |
 | :- | :- | :- |
@@ -94,11 +94,11 @@ To provide universal compatibility across both Jira Cloud and Jira Server / Data
 | `$Parent` or `$Parent Link` | Displays the parent issue (for subtasks or hierarchy levels) | Resolves the Jira `parent` field and falls back to Epic links. |
 
 - If compact mode (`-$Epic Link`) is used, only the Epic key is rendered in a pill badge.
-- When an Epic defines a color in Jira, the pill dynamically adopts that color.
+- When an Epic has a color in Jira, the pill uses that color.
 - If the issue is a subtask whose direct parent is inside an Epic, the plugin recursively resolves the parent hierarchy.
 
 ## Link to notes
-The special column `NOTES` can be used with `jira-search` tables to create a column that shows all the notes that start with the issue key.
+In `jira-search` tables, the special column `NOTES` shows all the notes that start with the issue key.
 
 Example:
 ````
@@ -110,14 +110,14 @@ columns: key, summary, status, notes
 
 ![Notes Column](/img/notesColumn.png)
 
-This column is useful to connect the issues with your notes about them. The note title must start with the issue key but it can also contains other letters after that.
+Use this column to connect issues with your notes about them. The note title must start with the issue key, but it can contain other text after the key.
 Examples:
 ```
 AAA-123
 AAA-123 User story summary
 AAA-123 Custom string
 ```
-If no notes are found, a `➕` button will be shown in order to allow the creation of a new note directly from this table.
+If there are no notes, the column shows a `➕` button that creates a new note directly from the table.
 
 By default the new note is empty, is named after the issue key (for example `AAA-123.md`) and is created in Obsidian's default location for new notes. In the plugin settings, section **Notes column**, you can change this:
 
@@ -157,11 +157,11 @@ The copied text can be changed in the settings with the `Copy column template` o
 
 Example: `- {prefix}{key} {summary}` copies `- JIRA:AAA-123 User story summary`.
 
-The template can span multiple lines, the line breaks are copied as well.
+The template can span multiple lines; the line breaks are copied too.
 
 ## Footer
 
-At the bottom of each search table you have several information:
+The footer of each search table shows:
 - Total results of the query
 - Alias of the account used
 - Last execution date

@@ -3,7 +3,7 @@ sidebar_position: 7
 ---
 # API Examples
 
-In this page collects some examples to use the API with other plugins of Obsidian community.
+This page collects examples of using the API with other Obsidian community plugins.
 
 ## Templater
 
